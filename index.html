@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B5E4F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Collection point billing</title>
 <meta name="claude:search" content="A mobile-first billing app for a medical lab collection point. Staff register cash patients and credit cases sent by other labs, generate weekly or monthly bills for each lab, record payments and see who owes what on a dashboard with charts. Works like a small point-of-sale and party ledger (udhaar khata) with sample data.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -149,6 +153,24 @@ select.in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns=
 .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .btns3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .btns3 .btn{flex-direction:column;height:auto;padding:12px 6px;gap:4px;font-size:12.5px}
+.kh{display:block;background:radial-gradient(120% 140% at 100% 0%,#1FA387 0%,#0E7C66 38%,#0A4F43 100%);color:#fff;border-radius:24px;padding:18px 18px 14px;box-shadow:0 14px 30px rgba(11,94,79,.28);position:relative;overflow:hidden}
+.kh::after{content:"";position:absolute;right:-40px;bottom:-60px;width:180px;height:180px;border-radius:50%;border:26px solid rgba(255,255,255,.07)}
+.kh .k1{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;opacity:.92}
+.kh .k1 .ar{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.16);display:grid;place-items:center}
+.kh .amt{font-size:36px;font-weight:800;letter-spacing:-.5px;margin:8px 0 12px}
+.kh .ks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;position:relative;z-index:1}
+.kh .ks div{background:rgba(255,255,255,.12);border-radius:14px;padding:8px 10px}
+.kh .ks small{display:block;font-size:11px;opacity:.85}.kh .ks b{font-size:14px;white-space:nowrap}
+.kh .ks .rd b{color:#FFC9C2}
+.hseg{display:grid;grid-template-columns:1fr 1fr;background:#E4EBE9;border-radius:14px;padding:4px;margin:14px 0 10px}
+.hseg button{border-radius:11px;padding:10px 6px;font-weight:700;font-size:14px;color:var(--mute);min-height:42px}
+.hseg button.on{background:#fff;color:var(--pri2);box-shadow:0 1px 4px rgba(15,31,27,.12)}
+.fabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--safeB));z-index:25;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(480px,calc(100% - 28px));background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:7px;border-radius:20px;box-shadow:0 10px 30px rgba(15,31,27,.18)}
+.fabbar a,.fabbar button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:15px;font-weight:800;font-size:14.5px;color:#fff}
+.fabbar .in{background:var(--pri)}.fabbar .out{background:var(--cred)}
+.fabsp{height:76px}
+@media(min-width:900px){.fabbar{bottom:20px;left:calc(50% + 110px)}}
+@media print{.fabbar{display:none}}
 .psr{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}.psr .search{flex:1;margin:0}
 .psort{flex:none;display:flex;align-items:center;gap:6px;background:#fff;border-radius:14px;padding:0 12px;box-shadow:var(--sh);font-size:12.5px;font-weight:700;color:var(--pri2);min-height:46px}
 .prow{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding-right:12px}
@@ -286,7 +308,7 @@ const IC={
  print:'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',
  wa:'M21 11.5a8.4 8.4 0 0 1-12.5 7.4L3 20.5l1.6-5.3A8.5 8.5 0 1 1 21 11.5z',
  trash:'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6',edit:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
- bell:'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',sort:'M3 6h18M6 12h12M10 18h4',
+ inn:'M17 7L7 17M7 7v10h10',outt:'M7 17L17 7M7 7h10v10',bell:'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',sort:'M3 6h18M6 12h12M10 18h4',
  alert:'M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
  search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',lab:'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
  cal:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',flask:'M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3'
@@ -396,7 +418,7 @@ function calc(){
 const ST={paid:['Paid','b-cash'],partial:['Part paid','b-amb'],unpaid:['Unpaid','b-pri'],overdue:['Overdue','b-red']};
 
 /* ---------- ui state ---------- */
-const U={pq:'',ps:'bal',id:null,ptab:'ledger',cf:{q:'',per:'week',type:'all',party:'all',st:'all',from:'',to:''},bf:'open',nc:null};
+const U={ht:'labs',pq:'',ps:'bal',id:null,ptab:'ledger',cf:{q:'',per:'week',type:'all',party:'all',st:'all',from:'',to:''},bf:'open',nc:null};
 const freshNC=(type)=>({type:type||'cash',partyId:'',name:'',age:'',gender:'M',phone:'',tests:[],disc:'',recv:'',q:''});
 U.nc=freshNC();
 let toastT;
@@ -455,8 +477,14 @@ function home(){
  const pend=[{l:'Overdue bills',amt:over,col:'var(--red)'},{l:'Bills not yet due',amt:onb,col:'var(--amb)'},{l:'Cases not billed yet',amt:unb,col:'var(--cred)'}];
  const overB=S.bills.filter(b=>C.B[b.id].st==='overdue').sort((a,b)=>a.due.localeCompare(b.due));
  const recent=S.cases.slice().sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).slice(0,5);
+ const nBal=S.parties.filter(p=>C.P[p.id].outstanding>0).length;
  return `
- <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 12px"><div><div class="title">Today</div><p class="sub">${parse(t).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</p></div><span class="sample">Sample data</span></div>
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 12px"><div><div class="title">Lab accounts</div><p class="sub">Udhaar of every lab, always up to date</p></div><span class="sample">Sample data</span></div>
+ <a class="kh" href="#labs"><div class="k1"><span class="ar">${ic('inn',16)}</span>Total to receive from labs</div><div class="amt">${rs(recv)}</div>
+  <div class="ks"><div class="rd"><small>Overdue</small><b>${rs(over)}</b></div><div><small>Cash today</small><b>${rs(cashT)}</b></div><div><small>Labs with balance</small><b>${nBal} of ${S.parties.length}</b></div></div></a>
+ <div class="hseg" role="tablist"><button role="tab" class="${U.ht==='labs'?'on':''}" data-a="htab" data-v="labs">Labs · ${S.parties.length}</button><button role="tab" class="${U.ht==='act'?'on':''}" data-a="htab" data-v="act">Credit &amp; payments</button></div>
+ ${U.ht==='labs'?partyBar()+`<div id="plist">${partyList()}</div>`:`<div id="hact">${homeAct()}</div>`}
+ <div class="h" style="margin-top:24px"><h2>Today's business</h2><span class="sub">${parse(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</span></div>
  <div class="hero"><small>Cash collected today</small><div class="big">${rs(cashT)}</div><small>${nCash} cash patient${nCash===1?'':'s'} · ${tc.length} cases in all</small>
   <div class="row"><span class="pill">${ic('cred',16)} Credit booked ${rs(credT)}</span><span class="pill">${ic('flask',16)} ${nCred} from labs</span></div></div>
  <div class="grid2 g4" style="margin-top:12px">
@@ -465,8 +493,6 @@ function home(){
   <div class="card stat"><div class="lab"><span class="dot bg-cash"></span>Received this month</div><div class="val c-cash">${rs(monthPaid)}</div><div class="note">Payments from labs</div></div>
   <div class="card stat"><div class="lab"><span class="dot bg-pri"></span>Cases this month</div><div class="val">${mCases.length}</div><div class="note">${rs(mc+mr)} business</div></div>
  </div>
- <div class="h"><h2>Lab accounts</h2><a href="#labs">All labs</a></div>
- ${partyBar()}<div id="plist">${partyList()}</div>
  ${S.guide!==false?`<div class="card guide" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px">How this works</b><button class="iconbtn" style="width:36px;height:36px" data-a="hideguide" aria-label="Hide guide">${ic('x',18)}</button></div>
   <ol class="steps"><li><span class="n bg-cash">1</span><span><b>Cash patient:</b> tap New case, pick Cash, add tests, save. The receipt is ready to print or send on WhatsApp.</span></li>
   <li><span class="n bg-cred">2</span><span><b>Credit case:</b> pick Credit and the lab that sent the patient. The amount goes on that lab's account (udhaar).</span></li>
@@ -502,7 +528,16 @@ function home(){
  <div class="list">${recent.map(caseItem).join('')}</div>
  </div></div>
  <div class="card" style="margin-top:16px;display:flex;gap:12px;align-items:center"><span class="ic pri" style="width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none">${ic('cal')}</span><div style="flex:1"><b>Day closing report</b><p class="sub" style="margin:0">Today's cash, credit and payments in one message</p></div><a class="btn wa sm" style="width:auto;padding:0 14px" target="_blank" rel="noopener" href="${waLink(S.settings.ownerPhone||'',dayText())}">${ic('wa',18)}Send</a></div>
- <p class="foot-note">Demo by StackHive · sample data only, saved on this device</p>`;
+ <p class="foot-note">Demo by StackHive · sample data only, saved on this device · works offline</p>
+ <div class="fabsp"></div>
+ <div class="fabbar"><button class="in" data-a="pay">${ic('inn',20)}Receive payment</button><a class="out" href="#new" data-a="newtype" data-v="credit">${ic('outt',20)}Give credit</a></div>`;
+}
+function homeAct(){
+ const A=[...S.cases.filter(c=>c.type==='credit').map(c=>({k:c.date+' '+(c.time||''),cr:1,c})),...S.payments.map(y=>({k:y.date+' '+(y.time||''),cr:0,y}))].sort((a,b)=>b.k.localeCompare(a.k)).slice(0,30);
+ if(!A.length)return '<div class="list"><div class="empty">No credit or payments yet.</div></div>';
+ const when=k=>{const[d,tm]=k.trim().split(' ');return fd(d)+(tm?' · '+t12(tm):'')};
+ return '<div class="list">'+A.map(x=>{if(x.cr){const c=x.c,p=party(c.partyId);return `<button class="item" data-a="case" data-id="${c.id}"><span class="av b-cred">${ic('outt',18)}</span><span class="mid"><b>${esc(p?p.name:'Lab')}</b><span>Credit given · ${esc(c.patient.name)} · ${when(x.k)}</span></span><span class="end"><b class="c-cred">${rs(c.net)}</b></span></button>`}
+  const y=x.y,p=party(y.partyId);return `<button class="item" data-a="lab" data-id="${y.partyId}"><span class="av b-cash">${ic('inn',18)}</span><span class="mid"><b>${esc(p?p.name:'Lab')}</b><span>Payment received · ${esc(y.method||'')} · ${when(x.k)}</span></span><span class="end"><b class="c-cash">${rs(y.amount)}</b></span></button>`}).join('')+'</div>';
 }
 function pie(parts){const tot=parts.reduce((s,x)=>s+x[0],0)||1;let a=0;return 'conic-gradient('+parts.map(([v,c])=>{const f=a;a+=v/tot*100;return c+' '+f+'% '+a+'%'}).join(',')+')'}
 function remindText(b){const p=party(b.partyId),x=C.B[b.id];return `Assalam o alaikum,\nA reminder from *${S.settings.name}*: Bill #${b.no} for ${p.name} (${fd(b.from)} to ${fd(b.to)}) has a balance of *${rs(x.bal)}*. It was due on ${fdy(b.due)}.\nPlease clear it at your earliest. Thank you.`}
@@ -690,6 +725,8 @@ function labForm(p){
 const SP={preset:'all',from:'',to:''};
 function stmtRange(v){
  const t=today();
+ if(v==='today')return[t,t];
+ if(v==='week')return[weekStart(t),t];
  if(v==='lastmonth'){const m=monthStart(addDays(monthStart(t),-1));return[m,monthEnd(m)]}
  if(v==='3months'){const d=parse(monthStart(t));d.setMonth(d.getMonth()-2);return[ymd(d),t]}
  if(v==='all'){const ds=S.cases.map(c=>c.date).concat(S.payments.map(y=>y.date)).sort();return[ds[0]||t,t>ds[ds.length-1]?t:ds[ds.length-1]]}
@@ -730,7 +767,7 @@ function stmt(){
  const d=stmtData(p.id,SP.from,SP.to);
  return `<a class="back" href="#lab" data-a="lab" data-id="${p.id}">${ic('back',18)}${esc(p.name)}</a>
  <div class="title">Statement</div><p class="sub" style="margin-bottom:12px">Patients, tests, payments and balance for ${esc(p.name)}. Download it as a PDF to send.</p>
- <div class="chips">${pr('all','All time')}${pr('month','This month')}${pr('lastmonth','Last month')}${pr('3months','Last 3 months')}</div>
+ <div class="chips">${pr('today','Today')}${pr('week','This week')}${pr('month','This month')}${pr('lastmonth','Last month')}${pr('3months','Last 3 months')}${pr('all','All time')}</div>
  <div class="row2" style="margin-bottom:12px"><div class="field" style="margin:0"><label for="sfrom">From</label><input class="in" type="date" id="sfrom" value="${SP.from}"></div><div class="field" style="margin:0"><label for="sto">To</label><input class="in" type="date" id="sto" value="${SP.to}"></div></div>
  <div class="btns" style="margin-bottom:12px"><button class="btn" data-a="pdf" data-v="download">${ic('recv')}Download PDF</button><button class="btn wa" data-a="pdf" data-v="share">${ic('wa')}Share PDF</button></div>
  ${stmtDoc(p.id,SP.from,SP.to)}
@@ -926,7 +963,7 @@ function settings(){
  <div style="margin-top:8px">${S.tests.map(t=>`<div class="testrow"><div class="mid"><b>${esc(t.name)}</b></div><input class="in" style="width:110px;height:44px;text-align:right" inputmode="numeric" value="${t.price}" data-price="${t.id}" aria-label="Price of ${esc(t.name)}"></div>`).join('')}</div>
  <p class="sub" style="margin-top:8px">Price changes apply to new cases. Old receipts keep their price.</p></div>
  <div class="h"><h2>Demo data</h2></div>
- <div class="card"><p class="sub" style="margin:0 0 12px">Everything is saved on this phone only. Start fresh to bring back the sample data.</p><button class="btn soft" style="margin-bottom:10px" data-a="showguide">Show the "How this works" guide</button><button class="btn red" data-a="reset">${ic('trash')}Reset sample data</button></div>
+ <div class="card"><p class="sub" style="margin:0 0 12px">Everything is saved on this phone only. The app works offline after it is opened once: to keep it like an app, open the browser menu and tap <b>Add to Home screen</b>. Start fresh to bring back the sample data.</p><button class="btn soft" style="margin-bottom:10px" data-a="showguide">Show the "How this works" guide</button><button class="btn red" data-a="reset">${ic('trash')}Reset sample data</button></div>
  <p class="foot-note">Demo by StackHive · built for collection points and labs</p>`;
 }
 function confirmSheet(title,msg,btn,act,id){openSheet(title,`<p style="margin:0 2px 16px">${msg}</p><div class="btns"><button class="btn ghost" data-a="close">Keep it</button><button class="btn" style="background:var(--red)" data-a="${act}" data-id="${id||''}" data-ok="1">${btn}</button></div>`)}
@@ -943,6 +980,7 @@ document.addEventListener('click',e=>{
   spre:()=>{SP.preset=v;[SP.from,SP.to]=stmtRange(v);render(false)},
   pdf:()=>stmtPDF(U.id,SP.from,SP.to,v),
   printstmt:()=>printDoc(stmtDoc(U.id,SP.from,SP.to)),
+  htab:()=>{U.ht=v;render(false)},
   psort:()=>{U.ps={bal:'last',last:'az',az:'bal'}[U.ps];render(false)},
   hideguide:()=>{S.guide=false;save();render(false)},
   showguide:()=>{S.guide=true;save();go('home')},
@@ -1020,6 +1058,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 addEventListener('hashchange',()=>{closeSheet();render()});
 load();render();
 }
+if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
 </html>
