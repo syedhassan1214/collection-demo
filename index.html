@@ -201,6 +201,20 @@ select.in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns=
 .steps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px;font-size:13.5px}
 .steps li{display:flex;gap:10px;align-items:flex-start}
 .steps .n{width:24px;height:24px;border-radius:8px;color:#fff;font-weight:800;font-size:12.5px;display:grid;place-items:center;flex:none;margin-top:1px}
+.stmt h4{margin:16px 0 6px;font-size:14px;color:var(--pri2)}
+.stmt .pp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.stmt .pp div{background:#F7FAF9;border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:1px;font-size:12.5px;overflow-wrap:anywhere}
+.stmt .pp small,.stmt .sumgrid small{font-size:11px;color:var(--mute);font-weight:700}
+.stmt .pp b{font-size:14px}
+.stmt .sumgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stmt .sumgrid div{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid}
+.stmt .sumgrid b{font-size:17px}
+.stmt .sumgrid .pend{background:var(--redS);border-color:#F7C9C9}.stmt .sumgrid .pend b{color:var(--red)}
+.stmt tr.day td{background:var(--priS);font-weight:700;font-size:12.5px}
+.stmt tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
+.stmt .calc{margin-top:14px;display:grid;gap:6px;background:#F7FAF9;border-radius:12px;padding:12px}
+.stmt .calc div{display:flex;justify-content:space-between;gap:10px}
+.stmt .calc .net{font-weight:800;font-size:16px;border-top:1.5px dashed var(--line);padding-top:8px}
 .foot-note{text-align:center;font-size:12px;color:var(--mute);margin-top:26px}
 #print{display:none}
 @media print{
@@ -326,10 +340,15 @@ function seed(){
   });
  }
  bills.sort((a,b)=>a.issued.localeCompare(b.issued));bills.forEach((b,i)=>b.no=101+i);
- parties.forEach(p=>delete p.mode);
- return{v:1,settings:{name:'City Collection Centre',address:'Main Bazar, Your City',phone:'0300-0000000',footer:'Thank you. Reports on WhatsApp the same evening.'},tests,parties,cases,bills,payments,seq:{c:1001+cases.length,b:101+bills.length}};
+ parties.forEach(p=>{delete p.mode;const m=SAMPLE_CONTACT[p.id];p.contact=m[0];p.phone=m[1];p.email=m[2]});
+ return{v:1,settings:{name:'City Collection Centre',address:'Main Bazar, Your City',phone:'0300-0000000',email:'info@citycollection.example',ownerName:'Centre Owner',ownerPhone:'0300-0000100',footer:'Thank you. Reports on WhatsApp the same evening.'},tests,parties,cases,bills,payments,seq:{c:1001+cases.length,b:101+bills.length}};
 }
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.v===1)S=x}catch(e){}if(!S&&mem)S=mem;if(!S){S=seed();save()}}
+const SAMPLE_CONTACT={p1:['Dr. Kamran','0300-0000101','accounts@alphadiagnostics.example'],p2:['Mr. Faisal','0300-0000102','billing@crescentlab.example'],p3:['Ms. Hira','0300-0000103','accounts@novahealth.example'],p4:['Dr. Adeel','0300-0000104','office@sunriselab.example'],p5:['Mr. Shahid','0300-0000105','accounts@bluebell.example']};
+function migrate(){
+ S.parties.forEach(p=>{if(p.email===undefined){const m=SAMPLE_CONTACT[p.id]||['','',''];p.contact=m[0];if(!p.phone)p.phone=m[1];p.email=m[2]}});
+ const st=S.settings;if(st.ownerName===undefined){st.ownerName='Centre Owner';st.ownerPhone=st.ownerPhone||'0300-0000100';st.email='info@citycollection.example'}
+}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.v===1)S=x}catch(e){}if(!S&&mem)S=mem;if(!S){S=seed()}migrate();save()}
 function save(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const party=id=>S.parties.find(p=>p.id===id);
 const caseBy=id=>S.cases.find(c=>c.id===id);
@@ -366,17 +385,17 @@ function openSheet(title,html){$('#sheet').innerHTML=`<div class="grab"></div><d
 function closeSheet(){$('#ov').classList.remove('show')}
 function go(r,id){U.id=id||null;if(location.hash==='#'+r)render(true);else location.hash=r}
 function printDoc(html){$('#print').innerHTML=html;try{window.print()}catch(e){}setTimeout(()=>toast('Print window opened. Choose Save as PDF to keep a copy.'),300)}
-function waNum(p){p=String(p||'').replace(/\D/g,'');if(p.startsWith('0'))p='92'+p.slice(1);return p.length>=11?p:''}
+function waNum(p){p=String(p||'').replace(/\D/g,'');if(/00000/.test(p))return '';if(p.startsWith('0'))p='92'+p.slice(1);return p.length>=11?p:''}
 function waLink(phone,text){const n=waNum(phone);return 'https://wa.me/'+(n||'')+'?text='+encodeURIComponent(text)}
 
 /* ---------- views ---------- */
 function render(scroll){
  C=calc();
  const r=(location.hash||'#home').slice(1)||'home';
- document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.r===r||(r==='lab'&&a.dataset.r==='labs')||(r==='bill'&&a.dataset.r==='bills')));
+ document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.r===r||((r==='lab'||r==='stmt')&&a.dataset.r==='labs')||(r==='bill'&&a.dataset.r==='bills')));
  $('#cname').textContent=S.settings.name;
- const V={home,cases,new:newCase,labs,lab,bills,bill,settings}[r]||home;
- if((r==='lab'||r==='bill')&&!U.id){location.hash=r+'s';return}
+ const V={home,cases,new:newCase,labs,lab,bills,bill,settings,stmt}[r]||home;
+ if((r==='lab'||r==='bill'||r==='stmt')&&!U.id){location.hash=r==='stmt'?'labs':r+'s';return}
  $('#view').innerHTML=V();
  if(r==='new')ncPaint();
  if(scroll!==false)window.scrollTo(0,0);
@@ -594,10 +613,10 @@ function lab(){
  const cs=S.cases.filter(c=>c.partyId===p.id).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
  const tab=U.ptab;
  return `<a class="back" href="#labs">${ic('back',18)}Labs</a>
- <div class="phead"><span class="av">${esc(initials(p.name))}</span><div style="flex:1"><div class="title" style="font-size:21px">${esc(p.name)}</div><p class="sub">${esc(p.area||'')} · ${p.share}% share · billed ${p.cycle} · ${p.terms} days to pay${p.phone?' · '+esc(p.phone):''}</p></div><button class="iconbtn" style="background:#fff;box-shadow:var(--sh)" data-a="editlab" data-id="${p.id}" aria-label="Edit lab">${ic('edit')}</button></div>
+ <div class="phead"><span class="av">${esc(initials(p.name))}</span><div style="flex:1"><div class="title" style="font-size:21px">${esc(p.name)}</div><p class="sub">${esc(p.area||'')} · ${p.share}% share · billed ${p.cycle} · ${p.terms} days to pay</p>${p.contact||p.phone||p.email?`<p class="sub" style="margin-top:2px">${[p.contact,p.phone,p.email].filter(Boolean).map(esc).join(' · ')}</p>`:''}</div><button class="iconbtn" style="background:#fff;box-shadow:var(--sh)" data-a="editlab" data-id="${p.id}" aria-label="Edit lab">${ic('edit')}</button></div>
  <div class="hero" style="margin-top:14px;background:linear-gradient(135deg,#9A3412,#C2410C 60%,#EA580C)"><small>Balance to receive</small><div class="big">${rs(o.outstanding)}</div>
   <div class="row"><span class="pill">Not billed ${rs(o.unbilled)}</span><span class="pill">On bills ${rs(o.billedDue)}</span>${o.overdue?`<span class="pill">${ic('alert',15)} Overdue ${rs(o.overdue)}</span>`:''}</div></div>
- <div class="btns3" style="margin-top:12px"><button class="btn" data-a="pay" data-id="${p.id}">${ic('recv')}Receive</button><button class="btn soft" data-a="genbill" data-id="${p.id}">${ic('bill')}Make bill</button><a class="btn wa" target="_blank" rel="noopener" href="${waLink(p.phone,stmtText(p))}">${ic('wa')}Statement</a></div>
+ <div class="btns3" style="margin-top:12px"><button class="btn" data-a="pay" data-id="${p.id}">${ic('recv')}Receive</button><button class="btn soft" data-a="genbill" data-id="${p.id}">${ic('bill')}Make bill</button><button class="btn wa" data-a="stmt" data-id="${p.id}">${ic('bill')}Statement</button></div>
  ${o.overdue>0?`<a class="btn sm" style="margin-top:10px;background:var(--redS);color:var(--red)" target="_blank" rel="noopener" href="${waLink(p.phone,labRemindText(p))}">${ic('wa',18)}Send overdue reminder · ${rs(o.overdue)}</a>`:''}
  ${o.lastPay?`<p class="sub" style="margin-top:10px">Last payment ${rs(o.lastPay.amount)} on ${fd(o.lastPay.date)} by ${esc(o.lastPay.method)}</p>`:''}
  <div class="tabbar">${[['ledger','Ledger'],['bills','Bills ('+bl.length+')'],['cases','Cases ('+cs.length+')']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="ptab" data-v="${k}">${l}</button>`).join('')}</div>
@@ -610,15 +629,141 @@ function stmtText(p){
  return `*${S.settings.name}*\nAccount statement for ${p.name} · ${fdy(today())}\n\n${open.map(b=>`Bill #${b.no} (${fd(b.from)} to ${fd(b.to)}): ${rs(C.B[b.id].bal)} due ${fd(b.due)}${C.B[b.id].st==='overdue'?' (overdue)':''}`).join('\n')||'No open bills.'}\nCases not yet billed: ${rs(o.unbilled)}\n\n*Total balance: ${rs(o.outstanding)}*\nThank you.`;
 }
 function labForm(p){
- p=p||{name:'',area:'',phone:'',cycle:'weekly',share:25,terms:3};
+ p=p||{name:'',area:'',phone:'',contact:'',email:'',cycle:'weekly',share:25,terms:3};
  openSheet(p.id?'Edit lab':'Add a lab',`<div class="field"><label for="lname">Lab name</label><input class="in" id="lname" value="${esc(p.name)}" placeholder="e.g. Alpha Diagnostics"></div>
  <div class="field"><label for="larea">Area</label><input class="in" id="larea" value="${esc(p.area)}" placeholder="e.g. Model Town"></div>
- <div class="field"><label for="lphone">WhatsApp number</label><input class="in" id="lphone" inputmode="tel" value="${esc(p.phone)}" placeholder="03xx xxxxxxx"></div>
+ <div class="field"><label for="lcontact">Contact person</label><input class="in" id="lcontact" value="${esc(p.contact||'')}" placeholder="e.g. Dr. Kamran"></div>
+ <div class="row2"><div class="field"><label for="lphone">Phone / WhatsApp</label><input class="in" id="lphone" inputmode="tel" value="${esc(p.phone)}" placeholder="03xx xxxxxxx"></div><div class="field"><label for="lemail">Email</label><input class="in" id="lemail" type="email" value="${esc(p.email||'')}" placeholder="name@lab.com"></div></div>
  <div class="field"><span class="lbl">Bill them</span><div class="toggle" id="lcycle"><button data-a="tog" data-v="weekly" class="${p.cycle==='weekly'?'on':''}">Every week</button><button data-a="tog" data-v="monthly" class="${p.cycle==='monthly'?'on':''}">Every month</button></div></div>
  <div class="row2"><div class="field"><label for="lshare">Lab share %</label><input class="in" id="lshare" inputmode="numeric" value="${p.share}"></div><div class="field"><label for="lterms">Days to pay</label><input class="in" id="lterms" inputmode="numeric" value="${p.terms}"></div></div>
  <p class="sub" style="margin:-4px 2px 14px">Lab share is the discount this lab gets on test prices.</p>
  <button class="btn" data-a="savelab" data-id="${p.id||''}">${ic('check')}${p.id?'Save changes':'Add lab'}</button>
  ${p.id&&!S.cases.some(c=>c.partyId===p.id)?`<button class="btn red sm" style="margin-top:10px" data-a="dellab" data-id="${p.id}">${ic('trash')}Delete lab</button>`:''}`);
+}
+
+/* ---------- party statement ---------- */
+const SP={preset:'month',from:'',to:''};
+function stmtRange(v){
+ const t=today();
+ if(v==='lastmonth'){const m=monthStart(addDays(monthStart(t),-1));return[m,monthEnd(m)]}
+ if(v==='3months'){const d=parse(monthStart(t));d.setMonth(d.getMonth()-2);return[ymd(d),t]}
+ if(v==='all'){const ds=S.cases.map(c=>c.date).concat(S.payments.map(y=>y.date)).sort();return[ds[0]||t,t]}
+ return[monthStart(t),t];
+}
+function stmtData(pid,from,to){
+ const cs=S.cases.filter(c=>c.partyId===pid),ys=S.payments.filter(y=>y.partyId===pid);
+ const opening=sumBy(cs.filter(c=>c.date<from),c=>c.net)-sumBy(ys.filter(y=>y.date<from),y=>y.amount);
+ const pc=cs.filter(c=>c.date>=from&&c.date<=to).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)||a.no-b.no);
+ const days=[];pc.forEach(c=>{let d=days[days.length-1];if(!d||d.date!==c.date){d={date:c.date,cases:[]};days.push(d)}d.cases.push(c)});
+ days.forEach(d=>{d.gross=sumBy(d.cases,c=>c.gross);d.disc=sumBy(d.cases,c=>c.disc);d.net=sumBy(d.cases,c=>c.net)});
+ const pays=ys.filter(y=>y.date>=from&&y.date<=to).sort((a,b)=>a.date.localeCompare(b.date));
+ const gross=sumBy(pc,c=>c.gross),disc=sumBy(pc,c=>c.disc),billed=sumBy(pc,c=>c.net),received=sumBy(pays,y=>y.amount);
+ const bills=S.bills.filter(b=>b.partyId===pid&&((b.issued>=from&&b.issued<=to)||C.B[b.id].bal>0)).sort((a,b)=>a.issued.localeCompare(b.issued)||a.no-b.no);
+ return{from,to,opening,days,cases:pc,pays,gross,disc,billed,received,closing:opening+billed-received,bills,unbilled:sumBy(cs.filter(c=>!c.billId&&c.date<=to),c=>c.net)};
+}
+function stmtDoc(pid,from,to){
+ const p=party(pid),s=S.settings,d=stmtData(pid,from,to);
+ return `<div class="doc stmt"><div class="dh"><div><b>${esc(s.name)}</b><span>${esc(s.address)}</span><span>${esc([s.phone,s.email].filter(Boolean).join(' · '))}</span></div><div style="text-align:right"><b>Account statement</b><span>${fd(from)} to ${fdy(to)}</span><span>Issued ${fdy(today())}</span></div></div>
+ <div class="pp"><div><small>From</small><b>${esc(s.ownerName||s.name)}</b><span>${esc(s.name)}</span><span>${esc(s.ownerPhone||s.phone||'')}</span></div><div><small>To</small><b>${esc(p.name)}</b>${p.contact?`<span>${esc(p.contact)}</span>`:''}<span>${esc(p.phone||'Phone not added')}</span><span>${esc(p.email||'Email not added')}</span></div></div>
+ <div class="sumgrid"><div><small>Opening balance</small><b>${rs(d.opening)}</b></div><div><small>Billed · ${d.cases.length} patients</small><b class="c-cred">${rs(d.billed)}</b></div><div><small>Received · ${d.pays.length} payments</small><b class="c-cash">${rs(d.received)}</b></div><div class="pend"><small>Balance pending</small><b>${rs(d.closing)}</b></div></div>
+ <h4>Patients and tests, date by date</h4>
+ ${d.days.length?`<table><thead><tr><th>Case / patient / tests</th><th class="n">Price</th><th class="n">Billed</th></tr></thead><tbody>${d.days.map(x=>`<tr class="day"><td>${fdy(x.date)} · ${x.cases.length} patient${x.cases.length>1?'s':''}</td><td class="n">${rs(x.gross)}</td><td class="n">${rs(x.net)}</td></tr>${x.cases.map(c=>`<tr><td>#${c.no} ${esc(c.patient.name)}<br><span style="color:var(--mute);font-size:12px">${esc(c.tests.map(t=>t.name).join(', '))}</span></td><td class="n">${rs(c.gross)}</td><td class="n">${rs(c.net)}</td></tr>`).join('')}`).join('')}
+ <tr class="tot"><td>Total · ${d.cases.length} patients on ${d.days.length} days</td><td class="n">${rs(d.gross)}</td><td class="n">${rs(d.billed)}</td></tr></tbody></table><p class="sub" style="margin:6px 0 0">Price is the full test price. Billed is after the ${p.share}% lab share (${rs(d.disc)} in total).</p>`:'<p class="sub">No patients in these dates.</p>'}
+ <h4>Payments received</h4>
+ ${d.pays.length?`<table><thead><tr><th>Date</th><th>Paid by</th><th class="n">Amount</th></tr></thead><tbody>${d.pays.map(y=>`<tr><td>${fdy(y.date)}</td><td>${esc(y.method)}${y.note?` · ${esc(y.note)}`:''}</td><td class="n c-cash">${rs(y.amount)}</td></tr>`).join('')}<tr class="tot"><td colspan="2">Total received</td><td class="n">${rs(d.received)}</td></tr></tbody></table>`:'<p class="sub">No payments in these dates.</p>'}
+ ${d.bills.length?`<h4>Bills</h4><table><thead><tr><th>Bill</th><th class="n">Amount</th><th class="n">Balance</th></tr></thead><tbody>${d.bills.map(b=>{const x=C.B[b.id],[l,cl]=ST[x.st];return `<tr><td>#${b.no} · ${fd(b.from)} to ${fd(b.to)}<br><span class="badge ${cl}">${l}</span> <span style="color:var(--mute);font-size:12px">due ${fd(b.due)}</span></td><td class="n">${rs(b.amount)}</td><td class="n">${rs(x.bal)}</td></tr>`}).join('')}</tbody></table>`:''}
+ <div class="calc"><div><span>Opening balance on ${fd(from)}</span><span>${rs(d.opening)}</span></div><div><span>+ Billed in this period</span><span>${rs(d.billed)}</span></div><div><span>- Received in this period</span><span>${rs(d.received)}</span></div><div class="net"><span>Balance pending on ${fd(to)}</span><span class="c-red">${rs(d.closing)}</span></div>${d.unbilled>0?`<div style="color:var(--mute);font-size:12.5px"><span>Of this, cases not yet on a bill</span><span>${rs(d.unbilled)}</span></div>`:''}</div>
+ <div class="foot">Please check this statement and contact us within 7 days if anything is different. ${esc(s.footer)}</div></div>`;
+}
+function stmt(){
+ const p=party(U.id);if(!p)return labs();
+ if(!SP.from)[SP.from,SP.to]=stmtRange(SP.preset);
+ const pr=(v,l)=>`<button class="chip ${SP.preset===v?'on':''}" data-a="spre" data-v="${v}">${l}</button>`;
+ const d=stmtData(p.id,SP.from,SP.to);
+ return `<a class="back" href="#lab" data-a="lab" data-id="${p.id}">${ic('back',18)}${esc(p.name)}</a>
+ <div class="title">Statement</div><p class="sub" style="margin-bottom:12px">Patients, tests, payments and balance for ${esc(p.name)}. Download it as a PDF to send.</p>
+ <div class="chips">${pr('month','This month')}${pr('lastmonth','Last month')}${pr('3months','Last 3 months')}${pr('all','All time')}</div>
+ <div class="row2" style="margin-bottom:12px"><div class="field" style="margin:0"><label for="sfrom">From</label><input class="in" type="date" id="sfrom" value="${SP.from}"></div><div class="field" style="margin:0"><label for="sto">To</label><input class="in" type="date" id="sto" value="${SP.to}"></div></div>
+ <div class="btns" style="margin-bottom:12px"><button class="btn" data-a="pdf" data-v="download">${ic('recv')}Download PDF</button><button class="btn wa" data-a="pdf" data-v="share">${ic('wa')}Share PDF</button></div>
+ ${stmtDoc(p.id,SP.from,SP.to)}
+ <div class="btns" style="margin-top:12px"><button class="btn ghost" data-a="printstmt">${ic('print')}Print</button><a class="btn ghost" target="_blank" rel="noopener" href="${waLink(p.phone,stmtText(p,d))}">${ic('wa')}Text summary</a></div>`;
+}
+function stmtText(p,d){
+ d=d||stmtData(p.id,...stmtRange('month'));
+ return `*${S.settings.name}*\nAccount statement for ${p.name}\n${fd(d.from)} to ${fdy(d.to)}\n\nOpening balance: ${rs(d.opening)}\nBilled: ${d.cases.length} patients, ${rs(d.billed)}\nReceived: ${d.pays.length} payments, ${rs(d.received)}\n${d.pays.map(y=>`  ${fd(y.date)}: ${rs(y.amount)} (${y.method})`).join('\n')}\n\n*Balance pending: ${rs(d.closing)}*\nFull PDF statement attached. Thank you.`;
+}
+let pdfLib=null;
+function loadScript(src){return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+async function loadPdf(){
+ if(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable)return;
+ if(!pdfLib)pdfLib=(async()=>{
+  try{await loadScript('vendor/jspdf.umd.min.js');await loadScript('vendor/jspdf.plugin.autotable.min.js')}
+  catch(e){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js')}
+ })();
+ try{await pdfLib}catch(e){pdfLib=null;throw e}
+}
+function buildPDF(pid,from,to){
+ const p=party(pid),s=S.settings,d=stmtData(pid,from,to),{jsPDF}=window.jspdf;
+ const doc=new jsPDF({unit:'mm',format:'a4'}),W=210,M=14,TEAL=[11,94,79],INKC=[15,31,27],MUT=[95,116,112],RED=[220,38,38];
+ const R=n=>rs(n);
+ doc.setFillColor(...TEAL);doc.rect(0,0,W,32,'F');
+ doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(s.name||'',M,13);
+ doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text([s.address||'',[s.phone?'Phone: '+s.phone:'',s.email?'Email: '+s.email:''].filter(Boolean).join('    ')].filter(Boolean),M,19.5);
+ doc.setFont('helvetica','bold');doc.setFontSize(12.5);doc.text('ACCOUNT STATEMENT',W-M,13,{align:'right'});
+ doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(['Period: '+fdy(from)+' to '+fdy(to),'Issued: '+fdy(today())],W-M,19.5,{align:'right'});
+ // from / to boxes
+ const box=(x,label,lines)=>{doc.setDrawColor(227,233,231);doc.setFillColor(247,250,249);doc.roundedRect(x,38,88,30,2.5,2.5,'FD');doc.setTextColor(...MUT);doc.setFontSize(8);doc.setFont('helvetica','bold');doc.text(label,x+4,44);doc.setTextColor(...INKC);doc.setFontSize(11);doc.text(lines[0]||'',x+4,50.5);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(lines.slice(1).filter(Boolean),x+4,55.5)};
+ box(M,'FROM',[s.ownerName||s.name,s.name,'Phone / WhatsApp: '+(s.ownerPhone||s.phone||'-')]);
+ box(W-M-88,'TO',[p.name,p.contact?'Contact: '+p.contact:'','Phone: '+(p.phone||'-'),'Email: '+(p.email||'-')]);
+ // summary tiles
+ const tiles=[['Opening balance',R(d.opening),INKC],['Billed ('+d.cases.length+' patients)',R(d.billed),[194,65,12]],['Received ('+d.pays.length+' payments)',R(d.received),[21,128,61]],['Balance pending',R(d.closing),RED]];
+ const tw=(W-2*M-9)/4;tiles.forEach((t,i)=>{const x=M+i*(tw+3);doc.setDrawColor(227,233,231);doc.setFillColor(i===3?253:255,i===3?236:255,i===3?236:255);doc.roundedRect(x,73,tw,18,2,2,'FD');doc.setTextColor(...MUT);doc.setFont('helvetica','normal');doc.setFontSize(7.8);doc.text(t[0],x+3,78.5);doc.setTextColor(...t[2]);doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.text(t[1],x+3,86.5)});
+ let y=99;
+ const h2=(t)=>{if(y>270){doc.addPage();y=18}doc.setTextColor(...TEAL);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(t,M,y);y+=2.5};
+ const base={theme:'grid',margin:{left:M,right:M,top:16,bottom:18},styles:{font:'helvetica',fontSize:8.6,cellPadding:1.8,textColor:INKC,lineColor:[227,233,231],lineWidth:0.2},headStyles:{fillColor:TEAL,textColor:255,fontStyle:'bold'}};
+ h2('1. Patients and tests, date by date');
+ const body=[];
+ d.days.forEach(x=>{body.push([{content:fdy(x.date)+'   '+x.cases.length+' patient'+(x.cases.length>1?'s':''),colSpan:4,styles:{fontStyle:'bold',fillColor:[226,243,238]}},{content:R(x.gross),styles:{fontStyle:'bold',fillColor:[226,243,238],halign:'right'}},{content:R(x.disc),styles:{fontStyle:'bold',fillColor:[226,243,238],halign:'right'}},{content:R(x.net),styles:{fontStyle:'bold',fillColor:[226,243,238],halign:'right'}}]);
+  x.cases.forEach(c=>body.push([fd(c.date),'#'+c.no,c.patient.name,c.tests.map(t=>t.name).join(', '),R(c.gross),R(c.disc),R(c.net)]))});
+ if(!body.length)body.push([{content:'No patients in these dates.',colSpan:7}]);
+ doc.autoTable(Object.assign({},base,{startY:y,head:[['Date','Case','Patient','Investigations','Price','Lab share','Billed']],body,
+  foot:[[{content:'Total: '+d.cases.length+' patients on '+d.days.length+' days',colSpan:4},R(d.gross),R(d.disc),R(d.billed)]],
+  footStyles:{fillColor:[15,31,27],textColor:255,fontStyle:'bold',halign:'right'},showFoot:'lastPage',
+  columnStyles:{0:{cellWidth:15},1:{cellWidth:13},2:{cellWidth:32},3:{cellWidth:'auto'},4:{halign:'right',cellWidth:21},5:{halign:'right',cellWidth:20},6:{halign:'right',cellWidth:22}},
+  didParseCell:c=>{if(c.section==='foot'&&c.column.index===0)c.cell.styles.halign='left'}}));
+ y=doc.lastAutoTable.finalY+9;
+ h2('2. Payments received');
+ doc.autoTable(Object.assign({},base,{startY:y,head:[['Date','Paid by','Note','Amount']],body:d.pays.length?d.pays.map(p2=>[fdy(p2.date),p2.method,p2.note||'',R(p2.amount)]):[[{content:'No payments in these dates.',colSpan:4}]],
+  foot:[[{content:'Total received',colSpan:3},R(d.received)]],footStyles:{fillColor:[21,128,61],textColor:255,fontStyle:'bold',halign:'right'},showFoot:'lastPage',
+  columnStyles:{0:{cellWidth:30},1:{cellWidth:35},3:{halign:'right',cellWidth:30}},didParseCell:c=>{if(c.section==='foot'&&c.column.index===0)c.cell.styles.halign='left'}}));
+ y=doc.lastAutoTable.finalY+9;
+ if(d.bills.length){h2('3. Bills');
+  doc.autoTable(Object.assign({},base,{startY:y,head:[['Bill','Period','Due date','Amount','Paid','Balance','Status']],body:d.bills.map(b=>{const x=C.B[b.id];return['#'+b.no,fd(b.from)+' to '+fd(b.to),fdy(b.due),R(b.amount),R(x.paid),R(x.bal),ST[x.st][0]]}),
+   columnStyles:{3:{halign:'right'},4:{halign:'right'},5:{halign:'right'}},didParseCell:c=>{if(c.section==='body'&&c.column.index===6){const t=c.cell.raw;c.cell.styles.fontStyle='bold';c.cell.styles.textColor=t==='Overdue'?RED:t==='Paid'?[21,128,61]:INKC}}}));
+  y=doc.lastAutoTable.finalY+9}
+ if(y>238){doc.addPage();y=20}
+ doc.setDrawColor(227,233,231);doc.setFillColor(247,250,249);doc.roundedRect(W-M-96,y,96,d.unbilled>0?40:34,2.5,2.5,'FD');
+ const row=(l,v,yy,bold,col)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(bold?11:9.5);doc.setTextColor(...(col||INKC));doc.text(l,W-M-92,yy);doc.text(v,W-M-4,yy,{align:'right'})};
+ row('Opening balance on '+fd(from),R(d.opening),y+7);row('+ Billed in this period',R(d.billed),y+13);row('- Received in this period',R(d.received),y+19);
+ doc.setDrawColor(...MUT);doc.line(W-M-92,y+22.5,W-M-4,y+22.5);row('Balance pending on '+fd(to),R(d.closing),y+29.5,true,RED);
+ if(d.unbilled>0)row('Of this, cases not yet on a bill',R(d.unbilled),y+36,false,MUT);
+ doc.setTextColor(...MUT);doc.setFont('helvetica','normal');doc.setFontSize(8.5);
+ doc.text(doc.splitTextToSize('Please check this statement and contact us within 7 days if anything is different. '+(s.footer||''),78),M,y+6);
+ doc.setDrawColor(...MUT);doc.line(M,y+30,M+60,y+30);doc.text('Authorised signature',M,y+34.5);
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(7.8);doc.setTextColor(...MUT);doc.text(s.name+'  |  Statement for '+p.name+'  |  '+fd(from)+' to '+fdy(to),M,289);doc.text('Page '+i+' of '+n,W-M,289,{align:'right'})}
+ const fname=('Statement-'+p.name+'-'+from+'-to-'+to).replace(/[^A-Za-z0-9-]+/g,'-')+'.pdf';
+ return{doc,fname,d};
+}
+async function stmtPDF(pid,from,to,mode){
+ try{toast('Making the PDF...');await loadPdf()}catch(e){toast('Could not load the PDF maker. Check internet, or use Print and Save as PDF.');return}
+ const {doc,fname}=buildPDF(pid,from,to),p=party(pid);
+ if(mode==='share'){
+  try{const file=new File([doc.output('blob')],fname,{type:'application/pdf'});
+   if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Statement for '+p.name,text:'Account statement for '+p.name});return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  doc.save(fname);toast('PDF saved. Send it from your Downloads on WhatsApp.');return;
+ }
+ doc.save(fname);toast('PDF downloaded: '+fname);
 }
 
 /* bills */
@@ -656,7 +801,8 @@ function bill(){
  return `<a class="back" href="#bills">${ic('back',18)}Bills</a>
  ${billDoc(b)}
  <div class="btns3" style="margin-top:12px">${x.bal>0?`<button class="btn" data-a="pay" data-id="${p.id}" data-amt="${x.bal}">${ic('recv')}Receive</button>`:`<button class="btn soft" data-a="lab" data-id="${p.id}">${ic('lab')}Lab</button>`}<button class="btn ghost" data-a="printbill" data-id="${b.id}">${ic('print')}Print</button><a class="btn wa" target="_blank" rel="noopener" href="${waLink(p.phone,billText(b))}">${ic('wa')}WhatsApp</a></div>
- <button class="btn red sm" style="margin-top:12px" data-a="delbill" data-id="${b.id}">${ic('trash')}Cancel this bill</button>
+ <button class="btn soft sm" style="margin-top:12px" data-a="stmt" data-id="${p.id}">${ic('bill')}Full statement of ${esc(p.name)}</button>
+ <button class="btn red sm" style="margin-top:10px" data-a="delbill" data-id="${b.id}">${ic('trash')}Cancel this bill</button>
  <p class="sub" style="text-align:center;margin-top:8px">Cancelling puts its cases back to "not billed". Payments stay on the lab's account.</p>`;
 }
 function genRange(pid,preset){
@@ -735,7 +881,9 @@ function settings(){
  <div class="card"><div class="field"><label for="sname">Centre name</label><input class="in" id="sname" value="${esc(s.name)}"></div>
  <div class="field"><label for="saddr">Address</label><input class="in" id="saddr" value="${esc(s.address)}"></div>
  <div class="field"><label for="sphone">Phone</label><input class="in" id="sphone" value="${esc(s.phone)}"></div>
- <div class="field"><label for="sown">Owner WhatsApp (for day closing report)</label><input class="in" id="sown" inputmode="tel" value="${esc(s.ownerPhone||'')}" placeholder="03xx xxxxxxx"></div>
+ <div class="field"><label for="semail">Centre email</label><input class="in" id="semail" type="email" value="${esc(s.email||'')}" placeholder="info@yourcentre.com"></div>
+ <div class="field"><label for="sowner">Owner name (shown on statements)</label><input class="in" id="sowner" value="${esc(s.ownerName||'')}" placeholder="Owner's full name"></div>
+ <div class="field"><label for="sown">Owner phone / WhatsApp</label><input class="in" id="sown" inputmode="tel" value="${esc(s.ownerPhone||'')}" placeholder="03xx xxxxxxx"></div>
  <div class="field"><label for="sfoot">Line at the bottom of receipts</label><input class="in" id="sfoot" value="${esc(s.footer)}"></div>
  <button class="btn" data-a="saveset">${ic('check')}Save details</button></div>
  <div class="h"><h2>Test price list</h2><span class="sub">${S.tests.length} tests</span></div>
@@ -756,6 +904,10 @@ document.addEventListener('click',e=>{
  const a=el.dataset.a,id=el.dataset.id,v=el.dataset.v;
  const A={
   close:closeSheet,
+  stmt:()=>{e.preventDefault();closeSheet();SP.preset='month';[SP.from,SP.to]=stmtRange('month');go('stmt',id)},
+  spre:()=>{SP.preset=v;[SP.from,SP.to]=stmtRange(v);render(false)},
+  pdf:()=>stmtPDF(U.id,SP.from,SP.to,v),
+  printstmt:()=>printDoc(stmtDoc(U.id,SP.from,SP.to)),
   hideguide:()=>{S.guide=false;save();render(false)},
   showguide:()=>{S.guide=true;save();go('home')},
   newtype:()=>{U.nc=freshNC(v)},
@@ -781,8 +933,9 @@ document.addEventListener('click',e=>{
    const name=$('#lname').value.trim();if(!name)return toast('Enter the lab name');
    const cyc=$('#lcycle .on').dataset.v,share=Math.min(90,Math.max(0,Number($('#lshare').value)||0)),terms=Math.max(0,Number($('#lterms').value)||0);
    let p=id?party(id):null;
-   if(p)Object.assign(p,{name,area:$('#larea').value.trim(),phone:$('#lphone').value.trim(),cycle:cyc,share,terms});
-   else{p={id:'p'+uid(),name,area:$('#larea').value.trim(),phone:$('#lphone').value.trim(),cycle:cyc,share,terms};S.parties.push(p)}
+   const extra={contact:$('#lcontact').value.trim(),email:$('#lemail').value.trim()};
+   if(p)Object.assign(p,{name,area:$('#larea').value.trim(),phone:$('#lphone').value.trim(),cycle:cyc,share,terms},extra);
+   else{p=Object.assign({id:'p'+uid(),name,area:$('#larea').value.trim(),phone:$('#lphone').value.trim(),cycle:cyc,share,terms},extra);S.parties.push(p)}
    save();closeSheet();toast(id?'Lab updated':'Lab added');
    if(location.hash==='#new'){U.nc.partyId=p.id;C=calc();ncPaint()}else render(false);
   },
@@ -796,7 +949,7 @@ document.addEventListener('click',e=>{
   ymeth:()=>{PY.method=v;el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
   yfill:()=>{$('#yamt').value=v},
   paysave:paySave,
-  saveset:()=>{Object.assign(S.settings,{name:$('#sname').value.trim()||'Collection Centre',address:$('#saddr').value.trim(),phone:$('#sphone').value.trim(),footer:$('#sfoot').value.trim(),ownerPhone:$('#sown').value.trim()});save();render(false);toast('Details saved')},
+  saveset:()=>{Object.assign(S.settings,{name:$('#sname').value.trim()||'Collection Centre',address:$('#saddr').value.trim(),phone:$('#sphone').value.trim(),footer:$('#sfoot').value.trim(),ownerPhone:$('#sown').value.trim(),ownerName:$('#sowner').value.trim(),email:$('#semail').value.trim()});save();render(false);toast('Details saved')},
   addtest:()=>{const n=$('#tnew').value.trim(),pr=Math.round(Number($('#tprice').value)||0);if(!n||pr<=0)return toast('Enter test name and price');S.tests.unshift({id:'t'+uid(),name:n,price:pr});save();render(false);toast('Test added')},
   reset:()=>{if(!el.dataset.ok)return confirmSheet('Reset demo?','All cases, bills and payments you added will be replaced with fresh sample data.','Reset','reset');S=seed();save();U.nc=freshNC();closeSheet();go('home');toast('Sample data restored')}
  };
@@ -822,6 +975,7 @@ document.addEventListener('change',e=>{
  if(t.id==='ypar'){PY.pid=t.value;payInfo(true)}
  if(t.dataset.price){const x=S.tests.find(z=>z.id===t.dataset.price),pr=Math.round(Number(t.value)||0);if(x&&pr>0){x.price=pr;save();toast('Price updated')}}
 });
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='sfrom'||t.id==='sto'){SP[t.id==='sfrom'?'from':'to']=t.value;SP.preset='custom';if(SP.from>SP.to){const x=SP.from;SP.from=SP.to;SP.to=x}render(false)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 addEventListener('hashchange',()=>{closeSheet();render()});
 load();render();
