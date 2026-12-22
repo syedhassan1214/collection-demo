@@ -1,4 +1,4 @@
-const V='collection-demo-v4';
+const V='collection-demo-v5';
 const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','vendor/jspdf.umd.min.js','vendor/jspdf.plugin.autotable.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
