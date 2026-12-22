@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B5E4F">
+<title>Collection point billing</title>
+<meta name="claude:search" content="A mobile-first billing app for a medical lab collection point. Staff register cash patients and credit cases sent by other labs, generate weekly or monthly bills for each lab, record payments and see who owes what on a dashboard with charts. Works like a small point-of-sale and party ledger (udhaar khata) with sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#F2F5F4;--card:#fff;--ink:#0F1F1B;--mute:#5F7470;--line:#E3E9E7;--pri:#0E7C66;--pri2:#0B5E4F;--priS:#E2F3EE;--cash:#15803D;--cashS:#E4F6EA;--cred:#C2410C;--credS:#FDEEE3;--red:#DC2626;--redS:#FDECEC;--amb:#B45309;--ambS:#FEF3C7;--sh:0 1px 2px rgba(15,31,27,.05),0 6px 20px rgba(15,31,27,.06);--r:18px;--safeB:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:inherit;text-decoration:none}
+h1,h2,h3{margin:0;line-height:1.15}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid #6FD3BC;outline-offset:2px}
+
+/* shell */
+.top{position:sticky;top:0;z-index:20;background:var(--pri2);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:12px;background:#fff;display:grid;place-items:center;color:var(--pri2);flex:none}
+.logo svg{width:22px;height:22px;stroke-width:2.4}
+.brand{flex:1}
+.brand b{display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand span{font-size:12px;opacity:.8}
+.iconbtn{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:inherit}
+.top .iconbtn{background:rgba(255,255,255,.12)}
+main{padding:16px 16px calc(100px + var(--safeB));max-width:1080px;margin:0 auto}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + var(--safeB));box-shadow:0 -6px 20px rgba(15,31,27,.06)}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;font-weight:600;color:var(--mute);padding:6px 0;border-radius:12px;min-height:48px;justify-content:center}
+.tabs a.on{color:var(--pri)}
+.tabs a.on svg{stroke-width:2.4}
+.tabs a.fab{color:#fff}
+.tabs a.fab .ring{width:52px;height:52px;margin-top:-26px;border-radius:18px;background:var(--pri);display:grid;place-items:center;box-shadow:0 8px 20px rgba(14,124,102,.4);border:4px solid #fff}
+.tabs a.fab .ring svg{width:24px;height:24px;stroke-width:2.6}
+.tabs a.fab span{color:var(--pri)}
+@media(min-width:900px){
+ .tabs{top:64px;right:auto;width:220px;bottom:0;grid-template-columns:1fr;align-content:start;gap:4px;padding:16px 12px;border-top:0;border-right:1px solid var(--line);box-shadow:none}
+ .tabs a{flex-direction:row;justify-content:flex-start;gap:12px;font-size:14.5px;padding:10px 14px;min-height:44px}
+ .tabs a.on{background:var(--priS)}
+ .tabs a.fab{order:-1;margin-bottom:10px}
+ .tabs a.fab .ring{margin:0;width:auto;height:44px;padding:0 14px;border:0;border-radius:14px;box-shadow:none;display:flex;gap:10px;color:#fff;font-weight:700}
+ .tabs a.fab span{display:none}
+ .tabs a.fab .ring::after{content:"New case"}
+ main{margin-left:220px;padding:24px 32px 40px}
+ .top{padding:10px 24px}
+}
+
+/* blocks */
+.h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 2px 10px}
+.h h2{font-size:17px;font-weight:700}
+.h a,.h button{font-size:13.5px;font-weight:700;color:var(--pri)}
+.title{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:2px 2px 4px}
+.sub{color:var(--mute);font-size:13.5px;margin:0 2px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:700px){.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}}
+.hero{background:linear-gradient(135deg,#0B5E4F 0%,#0E7C66 60%,#14967B 100%);color:#fff;border-radius:22px;padding:20px;position:relative;overflow:hidden;box-shadow:0 14px 30px rgba(11,94,79,.28)}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.08)}
+.hero small{font-size:13px;opacity:.85;font-weight:500}
+.hero .big{font-size:36px;font-weight:800;letter-spacing:-.02em;margin:4px 0 2px}
+.hero .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;position:relative;z-index:1}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.15);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.stat{padding:14px}
+.stat .lab{font-size:12.5px;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:6px}
+.stat .val{font-size:20px;font-weight:800;margin-top:4px;letter-spacing:-.01em}
+.stat .note{font-size:12px;color:var(--mute)}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.c-cash{color:var(--cash)}.c-cred{color:var(--cred)}.c-red{color:var(--red)}.c-pri{color:var(--pri)}
+.bg-cash{background:var(--cash)}.bg-cred{background:var(--cred)}.bg-red{background:var(--red)}.bg-pri{background:var(--pri)}
+.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.qa button,.qa a{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:700;text-align:center;line-height:1.2;min-height:84px;justify-content:center}
+.qa .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center}
+.ic.cash{background:var(--cashS);color:var(--cash)}.ic.cred{background:var(--credS);color:var(--cred)}.ic.pri{background:var(--priS);color:var(--pri)}.ic.red{background:var(--redS);color:var(--red)}.ic.amb{background:var(--ambS);color:var(--amb)}
+.sample{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--amb);background:var(--ambS);padding:4px 10px;border-radius:999px}
+
+/* charts */
+.chart{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:8px}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.chart .bars{display:flex;gap:3px;align-items:flex-end;height:100%;width:100%;justify-content:center}
+.chart .b{width:min(14px,40%);border-radius:6px 6px 3px 3px;min-height:3px}
+.chart .d{font-size:11.5px;color:var(--mute);font-weight:600}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--mute);font-weight:600;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.hbar{display:grid;gap:12px}
+.hbar .r{display:grid;gap:6px}
+.hbar .t{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;font-weight:600}
+.hbar .t b{font-weight:800}
+.track{height:10px;border-radius:99px;background:#EEF2F1;overflow:hidden;display:flex}
+.track i{display:block;height:100%}
+.donut{display:flex;gap:18px;align-items:center}
+.donut .ring{width:120px;height:120px;border-radius:50%;flex:none;display:grid;place-items:center}
+.donut .ring div{width:84px;height:84px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center;font-size:11px;color:var(--mute);font-weight:600;line-height:1.2}
+.donut .ring b{display:block;font-size:16px;color:var(--ink)}
+.donut ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:13px;flex:1}
+.donut li{display:flex;align-items:center;gap:8px}
+.donut li b{margin-left:auto}
+
+/* lists */
+.list{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.item:last-child{border-bottom:0}
+.item .av{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:15px;flex:none}
+.item .mid{flex:1;overflow:hidden}
+.item .mid b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .mid span{display:block;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .end{text-align:right;flex:none}
+.item .end b{display:block;font-weight:800}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.b-cash{background:var(--cashS);color:var(--cash)}.b-cred{background:var(--credS);color:var(--cred)}.b-red{background:var(--redS);color:var(--red)}.b-amb{background:var(--ambS);color:var(--amb)}.b-pri{background:var(--priS);color:var(--pri)}.b-mute{background:#EEF2F1;color:var(--mute)}
+.empty{padding:28px 16px;text-align:center;color:var(--mute);font-size:14px}
+
+/* filters */
+.search{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:0 12px;box-shadow:var(--sh);margin-bottom:10px}
+.search input{border:0;outline:0;background:none;height:48px;flex:1;font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:600;min-height:40px;white-space:nowrap}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.sumbar{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);margin:4px 4px 10px;font-weight:600}
+.sumbar b{color:var(--ink)}
+
+/* forms */
+.field{display:grid;gap:6px;margin-bottom:14px}
+.field label,.lbl{font-size:13px;font-weight:700;color:var(--mute)}
+.in{width:100%;height:50px;border:1.5px solid var(--line);border-radius:14px;padding:0 14px;font-size:16px;background:#fff;outline:0}
+.in:focus{border-color:var(--pri);box-shadow:0 0 0 4px var(--priS)}
+select.in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%235F7470' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:40px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seg button{border:2px solid var(--line);background:#fff;border-radius:16px;padding:14px 12px;text-align:left;display:flex;gap:10px;align-items:center;min-height:64px}
+.seg button b{display:block;font-size:15px}
+.seg button span{font-size:12px;color:var(--mute)}
+.seg button.on.cash{border-color:var(--cash);background:var(--cashS)}
+.seg button.on.cred{border-color:var(--cred);background:var(--credS)}
+.toggle{display:flex;gap:8px;flex-wrap:wrap}
+.toggle button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:0 16px;height:44px;font-weight:600;font-size:14px}
+.toggle button.on{border-color:var(--pri);background:var(--priS);color:var(--pri2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 18px;border-radius:16px;font-weight:700;font-size:15px;background:var(--pri);color:#fff;width:100%}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.soft{background:var(--priS);color:var(--pri2)}
+.btn.wa{background:#1FA855}
+.btn.red{background:var(--redS);color:var(--red)}
+.btn.sm{height:44px;font-size:14px;border-radius:14px}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.btns3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.btns3 .btn{flex-direction:column;height:auto;padding:12px 6px;gap:4px;font-size:12.5px}
+.sticky{position:sticky;bottom:calc(76px + var(--safeB));z-index:5;margin-top:16px}
+@media(min-width:900px){.sticky{bottom:16px}}
+.testrow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.testrow:last-child{border-bottom:0}
+.testrow .mid{flex:1}
+.testrow .mid b{display:block;font-weight:600;font-size:14.5px}
+.testrow .mid span{font-size:12px;color:var(--mute)}
+.add{width:40px;height:40px;border-radius:12px;background:var(--priS);color:var(--pri);display:grid;place-items:center;flex:none}
+.add.rm{background:var(--redS);color:var(--red)}
+.add.done{background:var(--pri);color:#fff}
+.totals{display:grid;gap:8px;font-size:14.5px}
+.totals div{display:flex;justify-content:space-between;gap:10px}
+.totals .net{font-size:20px;font-weight:800;border-top:1.5px dashed var(--line);padding-top:10px;margin-top:4px}
+
+/* sheet */
+.ov{position:fixed;inset:0;background:rgba(10,20,18,.45);z-index:50;display:none;align-items:flex-end;justify-content:center;animation:f .15s}
+.ov.show{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:8px 16px calc(20px + var(--safeB));animation:u .22s ease-out}
+.grab{width:44px;height:5px;border-radius:9px;background:#CBD5D2;margin:4px auto 10px}
+.sh-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.sh-h h3{font-size:19px;font-weight:800}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:24px;max-height:88vh}}
+@keyframes u{from{transform:translateY(40px);opacity:.6}}
+@keyframes f{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.ov,.sheet{animation:none}}
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safeB));transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;z-index:60;opacity:0;pointer-events:none;transition:.25s;display:flex;gap:8px;align-items:center;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%)}
+
+/* document (receipt / bill) */
+.doc{background:#fff;border-radius:18px;padding:18px;box-shadow:var(--sh);font-size:13.5px}
+.doc .dh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border-bottom:1.5px dashed var(--line);padding-bottom:12px;margin-bottom:12px}
+.doc .dh b{font-size:16px;display:block}
+.doc .dh span{font-size:12px;color:var(--mute);display:block}
+.doc table{width:100%;border-collapse:collapse}
+.doc td,.doc th{padding:7px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.doc th{font-size:11.5px;color:var(--mute);font-weight:700}
+.doc td.n,.doc th.n{text-align:right;white-space:nowrap}
+.doc .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-bottom:12px}
+.doc .kv span{color:var(--mute)}
+.doc .kv b{text-align:right}
+.doc .foot{margin-top:12px;text-align:center;font-size:11.5px;color:var(--mute)}
+.stamp{display:inline-block;border:2px solid currentColor;border-radius:8px;padding:2px 10px;font-weight:800;font-size:12px;transform:rotate(-4deg)}
+.tabbar{display:flex;background:#E6ECEA;border-radius:14px;padding:4px;gap:4px;margin:16px 0 12px}
+.tabbar button{flex:1;height:40px;border-radius:11px;font-weight:700;font-size:13.5px;color:var(--mute)}
+.tabbar button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.ledger td{font-size:13px}
+.back{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--pri);font-size:14px;margin:0 0 10px -4px;min-height:40px}
+.phead{display:flex;gap:12px;align-items:center}
+.phead .av{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-weight:800;font-size:18px;background:var(--credS);color:var(--cred);flex:none}
+.steps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px;font-size:13.5px}
+.steps li{display:flex;gap:10px;align-items:flex-start}
+.steps .n{width:24px;height:24px;border-radius:8px;color:#fff;font-weight:800;font-size:12.5px;display:grid;place-items:center;flex:none;margin-top:1px}
+.foot-note{text-align:center;font-size:12px;color:var(--mute);margin-top:26px}
+#print{display:none}
+@media print{
+ body{background:#fff}
+ body>*:not(#print){display:none!important}
+ #print{display:block}
+ #print .doc{box-shadow:none;padding:0;font-size:12.5px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="logo" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3M7.5 15h9"/></svg></div>
+ <div class="brand"><b id="cname">Collection Centre</b><span>Cash &amp; credit billing · Demo by StackHive</span></div>
+ <a class="iconbtn" href="#settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></a>
+</header>
+<main id="view"><p class="sub">Loading…</p></main>
+<nav class="tabs" id="tabs">
+ <a href="#home" data-r="home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+ <a href="#cases" data-r="cases"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Cases</span></a>
+ <a href="#new" data-r="new" class="fab"><div class="ring"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><span>New case</span></a>
+ <a href="#labs" data-r="labs"><svg class="i" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span>Labs</span></a>
+ <a href="#bills" data-r="bills"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6"/></svg><span>Bills</span></a>
+</nav>
+<div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+<div id="print"></div>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs=n=>'Rs '+Math.round(n||0).toLocaleString('en-US');
+const kfmt=n=>n>=100000?(n/100000).toFixed(n>=1000000?0:1).replace(/\.0$/,'')+'L':n>=1000?Math.round(n/1000)+'k':String(Math.round(n));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+const nowTime=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const fd=s=>parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const fdy=s=>parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const wk=s=>parse(s).toLocaleDateString('en-GB',{weekday:'short'});
+const t12=t=>{if(!t)return'';let[h,m]=t.split(':').map(Number);const a=h<12?'AM':'PM';h=h%12||12;return h+':'+pad(m)+' '+a};
+const weekStart=s=>{const d=parse(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)};
+const monthStart=s=>s.slice(0,8)+'01';
+const monthEnd=s=>{const d=parse(monthStart(s));d.setMonth(d.getMonth()+1);d.setDate(0);return ymd(d)};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const initials=n=>String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const IC={
+ x:'M18 6L6 18M6 6l12 12',back:'M15 18l-6-6 6-6',chev:'M9 18l6-6-6-6',plus:'M12 5v14M5 12h14',check:'M20 6L9 17l-5-5',
+ cash:'M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 12h.01M18 12h.01',
+ cred:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
+ recv:'M12 3v12M7 10l5 5 5-5M5 21h14',bill:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6',
+ print:'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',
+ wa:'M21 11.5a8.4 8.4 0 0 1-12.5 7.4L3 20.5l1.6-5.3A8.5 8.5 0 1 1 21 11.5z',
+ trash:'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6',edit:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+ alert:'M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
+ search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',lab:'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+ cal:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',flask:'M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3'
+};
+const ic=(n,s)=>`<svg class="i" viewBox="0 0 24 24"${s?` style="width:${s}px;height:${s}px"`:''}><path d="${IC[n]}"/></svg>`;
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- data ---------- */
+const KEY='stackhive_collection_demo_v1';
+let S,C,mem=null;
+const TESTS=[['CBC (Complete Blood Count)',600],['LFT (Liver Function)',1500],['RFT (Renal Function)',1400],['Lipid Profile',1800],['HbA1c',1600],['Blood Sugar Fasting',250],['Blood Sugar Random',250],['Urine R/E',400],['Thyroid Profile (TSH, T3, T4)',2500],['Vitamin D',3500],['HBsAg (Hepatitis B)',700],['Anti-HCV (Hepatitis C)',800],['Dengue NS1',1800],['Typhidot',900],['Malaria Parasite',400],['Serum Uric Acid',500],['Serum Electrolytes',1200],['CRP',900],['ESR',300],['Blood Group',250],['Serum Ferritin',2200],['PT / INR',900],['Pregnancy Test (Urine)',300],['Serum Calcium',600]];
+function seed(){
+ const R=rng(20261222),pick=a=>a[Math.floor(R()*a.length)];
+ const tests=TESTS.map((t,i)=>({id:'t'+i,name:t[0],price:t[1]}));
+ const parties=[
+  {id:'p1',name:'Alpha Diagnostics',area:'Model Town',phone:'',cycle:'weekly',share:30,terms:3,mode:'good'},
+  {id:'p2',name:'Crescent Medical Lab',area:'Saddar',phone:'',cycle:'weekly',share:25,terms:3,mode:'partial'},
+  {id:'p3',name:'Nova Health Clinic',area:'Gulberg',phone:'',cycle:'monthly',share:20,terms:7,mode:'late'},
+  {id:'p4',name:'Sunrise Lab & Clinic',area:'Cantt',phone:'',cycle:'weekly',share:30,terms:3,mode:'lastdue'},
+  {id:'p5',name:'Bluebell Diagnostics',area:'University Road',phone:'',cycle:'monthly',share:25,terms:7,mode:'good'}];
+ const F=['Ahmed','Ayesha','Bilal','Fatima','Hamza','Hina','Imran','Kashif','Maryam','Nadia','Omar','Rabia','Saad','Sana','Tariq','Usman','Zainab','Waqas','Farah','Asad','Mehwish','Junaid','Saima','Danish'];
+ const L=['Khan','Ali','Raza','Malik','Butt','Sheikh','Qureshi','Iqbal','Hussain','Javed','Akhtar','Rehman','Siddiqui','Chaudhry','Mirza','Shah'];
+ const pw=[.3,.2,.18,.2,.12];
+ const t=today(),cases=[];let no=1001;
+ const nowH=new Date().getHours();
+ for(let i=110;i>=0;i--){
+  const day=addDays(t,-i);const dow=parse(day).getDay();
+  let n=dow===0?1+Math.floor(R()*3):4+Math.floor(R()*6);
+  if(i===0)n=Math.max(3,Math.min(9,Math.floor((nowH-7)*0.9)));
+  for(let k=0;k<n;k++){
+   const type=R()<0.46?'cash':'credit';
+   let pid='';if(type==='credit'){let x=R(),s=0;for(let j=0;j<5;j++){s+=pw[j];if(x<=s){pid=parties[j].id;break}}if(!pid)pid='p5'}
+   const nt=R()<.5?1:R()<.75?2:3,ts=[];
+   while(ts.length<nt){const tt=pick(tests);if(!ts.find(x=>x.id===tt.id))ts.push({id:tt.id,name:tt.name,price:tt.price})}
+   const gross=ts.reduce((s,x)=>s+x.price,0);
+   let disc=0;
+   if(type==='cash'){if(R()<.18)disc=Math.round(gross*.1/50)*50}else{disc=Math.round(gross*parties.find(p=>p.id===pid).share/100)}
+   const h=i===0?8+Math.floor(k*Math.max(1,(nowH-8))/Math.max(n,1)):8+Math.floor(R()*12);
+   cases.push({id:'c'+no,no:no++,date:day,time:pad(Math.min(h,23))+':'+pad(Math.floor(R()*60)),
+    patient:{name:pick(F)+' '+pick(L),age:String(5+Math.floor(R()*70)),gender:R()<.5?'M':'F',phone:''},
+    tests:ts,gross,disc,net:gross-disc,type,partyId:pid,billId:null,method:type==='cash'?'Cash':''});
+  }
+ }
+ cases.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ cases.forEach((c,i)=>{c.no=1001+i;c.id='c'+c.no});
+ const bills=[],payments=[],curW=weekStart(t),curM=monthStart(t);
+ const start=addDays(t,-110);
+ for(const p of parties){
+  const periods=[];
+  if(p.cycle==='weekly'){let w=weekStart(start);while(w<curW){periods.push([w,addDays(w,6)]);w=addDays(w,7)}}
+  else{let m=monthStart(start);while(m<curM){periods.push([m,monthEnd(m)]);m=addDays(monthEnd(m),1)}}
+  const pb=[];
+  for(const[f,to]of periods){
+   const cs=cases.filter(c=>c.partyId===p.id&&!c.billId&&c.date>=f&&c.date<=to);if(!cs.length)continue;
+   const issued=addDays(to,1),b={id:'b'+uid(),no:0,partyId:p.id,from:f,to,caseIds:cs.map(c=>c.id),amount:cs.reduce((s,c)=>s+c.net,0),issued,due:addDays(issued,p.terms)};
+   cs.forEach(c=>c.billId=b.id);bills.push(b);pb.push(b);
+  }
+  pb.forEach((b,ix)=>{
+   const last=ix===pb.length-1,last2=ix>=pb.length-2;let amt=0,d=addDays(b.issued,2);
+   if(p.mode==='good')amt=b.amount;
+   else if(p.mode==='partial')amt=last?0:Math.round(b.amount*.6/100)*100;
+   else if(p.mode==='late')amt=last?0:b.amount,d=addDays(b.issued,9);
+   else if(p.mode==='lastdue')amt=last2?0:b.amount;
+   if(amt>0&&d<=t)payments.push({id:'y'+uid(),partyId:p.id,date:d,amount:amt,method:pick(['Bank transfer','JazzCash','Cash','Easypaisa']),note:'Against bill'});
+  });
+ }
+ bills.sort((a,b)=>a.issued.localeCompare(b.issued));bills.forEach((b,i)=>b.no=101+i);
+ parties.forEach(p=>delete p.mode);
+ return{v:1,settings:{name:'City Collection Centre',address:'Main Bazar, Your City',phone:'0300-0000000',footer:'Thank you. Reports on WhatsApp the same evening.'},tests,parties,cases,bills,payments,seq:{c:1001+cases.length,b:101+bills.length}};
+}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.v===1)S=x}catch(e){}if(!S&&mem)S=mem;if(!S){S=seed();save()}}
+function save(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const party=id=>S.parties.find(p=>p.id===id);
+const caseBy=id=>S.cases.find(c=>c.id===id);
+const billBy=id=>S.bills.find(b=>b.id===id);
+
+/* balances: payments applied to a lab's bills oldest first */
+function calc(){
+ const t=today(),P={},B={};
+ for(const p of S.parties){
+  const cs=S.cases.filter(c=>c.partyId===p.id);
+  const credit=cs.reduce((s,c)=>s+c.net,0);
+  const paid=S.payments.filter(y=>y.partyId===p.id).reduce((s,y)=>s+y.amount,0);
+  const unbilled=cs.filter(c=>!c.billId).reduce((s,c)=>s+c.net,0);
+  let pool=paid,overdue=0,billedDue=0,nOver=0;
+  for(const b of S.bills.filter(b=>b.partyId===p.id).sort((a,b)=>a.issued.localeCompare(b.issued)||a.no-b.no)){
+   const ap=Math.min(pool,b.amount);pool-=ap;const bal=b.amount-ap;
+   const st=bal<=0?'paid':b.due<t?'overdue':ap>0?'partial':'unpaid';
+   B[b.id]={paid:ap,bal,st};billedDue+=bal;if(st==='overdue'){overdue+=bal;nOver++}
+  }
+  const lastPay=S.payments.filter(y=>y.partyId===p.id).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  P[p.id]={credit,paid,outstanding:credit-paid,unbilled,billedDue,overdue,nOver,advance:pool,lastPay,cases:cs.length};
+ }
+ return{P,B};
+}
+const ST={paid:['Paid','b-cash'],partial:['Part paid','b-amb'],unpaid:['Unpaid','b-pri'],overdue:['Overdue','b-red']};
+
+/* ---------- ui state ---------- */
+const U={id:null,ptab:'ledger',cf:{q:'',per:'week',type:'all',party:'all',st:'all',from:'',to:''},bf:'open',nc:null};
+const freshNC=(type)=>({type:type||'cash',partyId:'',name:'',age:'',gender:'M',phone:'',tests:[],disc:'',recv:'',q:''});
+U.nc=freshNC();
+let toastT;
+function toast(m){const t=$('#toast');t.innerHTML=ic('check',18)+esc(m);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200)}
+function openSheet(title,html){$('#sheet').innerHTML=`<div class="grab"></div><div class="sh-h"><h3>${esc(title)}</h3><button class="iconbtn" data-a="close" aria-label="Close">${ic('x')}</button></div>${html}`;$('#ov').classList.add('show');$('#sheet').scrollTop=0}
+function closeSheet(){$('#ov').classList.remove('show')}
+function go(r,id){U.id=id||null;if(location.hash==='#'+r)render(true);else location.hash=r}
+function printDoc(html){$('#print').innerHTML=html;try{window.print()}catch(e){}setTimeout(()=>toast('Print window opened. Choose Save as PDF to keep a copy.'),300)}
+function waNum(p){p=String(p||'').replace(/\D/g,'');if(p.startsWith('0'))p='92'+p.slice(1);return p.length>=11?p:''}
+function waLink(phone,text){const n=waNum(phone);return 'https://wa.me/'+(n||'')+'?text='+encodeURIComponent(text)}
+
+/* ---------- views ---------- */
+function render(scroll){
+ C=calc();
+ const r=(location.hash||'#home').slice(1)||'home';
+ document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.r===r||(r==='lab'&&a.dataset.r==='labs')||(r==='bill'&&a.dataset.r==='bills')));
+ $('#cname').textContent=S.settings.name;
+ const V={home,cases,new:newCase,labs,lab,bills,bill,settings}[r]||home;
+ if((r==='lab'||r==='bill')&&!U.id){location.hash=r+'s';return}
+ $('#view').innerHTML=V();
+ if(r==='new')ncPaint();
+ if(scroll!==false)window.scrollTo(0,0);
+}
+
+function sumBy(arr,f){return arr.reduce((s,x)=>s+f(x),0)}
+function home(){
+ const t=today(),tc=S.cases.filter(c=>c.date===t);
+ const cashT=sumBy(tc.filter(c=>c.type==='cash'),c=>c.net),credT=sumBy(tc.filter(c=>c.type==='credit'),c=>c.net);
+ const recv=sumBy(Object.values(C.P),p=>p.outstanding),over=sumBy(Object.values(C.P),p=>p.overdue),nOver=sumBy(Object.values(C.P),p=>p.nOver);
+ const monthPaid=sumBy(S.payments.filter(y=>y.date>=monthStart(t)),y=>y.amount);
+ const nCash=tc.filter(c=>c.type==='cash').length,nCred=tc.length-nCash;
+ // 7 days
+ const days=[...Array(7)].map((_,i)=>addDays(t,i-6)).map(d=>{const cs=S.cases.filter(c=>c.date===d);return{d,cash:sumBy(cs.filter(c=>c.type==='cash'),c=>c.net),cred:sumBy(cs.filter(c=>c.type==='credit'),c=>c.net)}});
+ const mx=Math.max(...days.map(x=>Math.max(x.cash,x.cred)),1);
+ // owes
+ const owes=S.parties.map(p=>({p,o:C.P[p.id]})).filter(x=>x.o.outstanding>0).sort((a,b)=>b.o.outstanding-a.o.outstanding);
+ const omx=Math.max(...owes.map(x=>x.o.outstanding),1);
+ // months
+ const months=[...Array(4)].map((_,i)=>{const d=parse(monthStart(t));d.setMonth(d.getMonth()-3+i);const ms=ymd(d),me=monthEnd(ms);const cs=S.cases.filter(c=>c.date>=ms&&c.date<=me);return{l:d.toLocaleDateString('en-GB',{month:'short'}),cash:sumBy(cs.filter(c=>c.type==='cash'),c=>c.net),rec:sumBy(S.payments.filter(y=>y.date>=ms&&y.date<=me),y=>y.amount)}});
+ const mmx=Math.max(...months.map(m=>m.cash+m.rec),1);
+ // split
+ const mCases=S.cases.filter(c=>c.date>=monthStart(t)),mc=sumBy(mCases.filter(c=>c.type==='cash'),c=>c.net),mr=sumBy(mCases.filter(c=>c.type==='credit'),c=>c.net),tot=mc+mr||1,pc=Math.round(mc/tot*100);
+ const unb=sumBy(Object.values(C.P),p=>p.unbilled),onb=sumBy(Object.values(C.P),p=>p.billedDue)-over;
+ const pend=[{l:'Overdue bills',amt:over,col:'var(--red)'},{l:'Bills not yet due',amt:onb,col:'var(--amb)'},{l:'Cases not billed yet',amt:unb,col:'var(--cred)'}];
+ const overB=S.bills.filter(b=>C.B[b.id].st==='overdue').sort((a,b)=>a.due.localeCompare(b.due));
+ const recent=S.cases.slice().sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).slice(0,5);
+ return `
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 12px"><div><div class="title">Today</div><p class="sub">${parse(t).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</p></div><span class="sample">Sample data</span></div>
+ <div class="hero"><small>Cash collected today</small><div class="big">${rs(cashT)}</div><small>${nCash} cash patient${nCash===1?'':'s'} · ${tc.length} cases in all</small>
+  <div class="row"><span class="pill">${ic('cred',16)} Credit booked ${rs(credT)}</span><span class="pill">${ic('flask',16)} ${nCred} from labs</span></div></div>
+ <div class="grid2 g4" style="margin-top:12px">
+  <a class="card stat" href="#labs"><div class="lab"><span class="dot bg-cred"></span>To receive from labs</div><div class="val c-cred">${rs(recv)}</div><div class="note">Total udhaar today</div></a>
+  <a class="card stat" href="#bills" data-a="billfilter" data-v="overdue"><div class="lab"><span class="dot bg-red"></span>Overdue bills</div><div class="val c-red">${rs(over)}</div><div class="note">${nOver} bill${nOver===1?'':'s'} past due date</div></a>
+  <div class="card stat"><div class="lab"><span class="dot bg-cash"></span>Received this month</div><div class="val c-cash">${rs(monthPaid)}</div><div class="note">Payments from labs</div></div>
+  <div class="card stat"><div class="lab"><span class="dot bg-pri"></span>Cases this month</div><div class="val">${mCases.length}</div><div class="note">${rs(mc+mr)} business</div></div>
+ </div>
+ ${S.guide!==false?`<div class="card guide" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px">How this works</b><button class="iconbtn" style="width:36px;height:36px" data-a="hideguide" aria-label="Hide guide">${ic('x',18)}</button></div>
+  <ol class="steps"><li><span class="n bg-cash">1</span><span><b>Cash patient:</b> tap New case, pick Cash, add tests, save. The receipt is ready to print or send on WhatsApp.</span></li>
+  <li><span class="n bg-cred">2</span><span><b>Credit case:</b> pick Credit and the lab that sent the patient. The amount goes on that lab's account (udhaar).</span></li>
+  <li><span class="n bg-pri">3</span><span><b>Every week or month:</b> tap Make bills. Each lab gets one bill for all its cases.</span></li>
+  <li><span class="n" style="background:var(--amb)">4</span><span><b>When a lab pays:</b> tap Receive payment. Its oldest bills clear first and the balance updates.</span></li></ol></div>`:''}
+ <div class="h"><h2>Quick actions</h2></div>
+ <div class="qa">
+  <a href="#new" data-a="newtype" data-v="cash"><span class="ic cash">${ic('cash')}</span>Cash patient</a>
+  <a href="#new" data-a="newtype" data-v="credit"><span class="ic cred">${ic('cred')}</span>Credit case</a>
+  <button data-a="pay"><span class="ic pri">${ic('recv')}</span>Receive payment</button>
+  <button data-a="genbill"><span class="ic amb">${ic('bill')}</span>Make bills</button>
+ </div>
+ <div class="cols">
+ <div>
+ <div class="h"><h2>Last 7 days</h2><div class="legend"><span><i class="dot bg-cash"></i>Cash</span><span><i class="dot bg-cred"></i>Credit</span></div></div>
+ <div class="card"><div class="chart">${days.map(x=>`<div class="col" title="${fd(x.d)}: cash ${rs(x.cash)}, credit ${rs(x.cred)}"><div class="bars"><i class="b bg-cash" style="height:${x.cash/mx*100}%"></i><i class="b bg-cred" style="height:${x.cred/mx*100}%"></i></div><span class="d">${x.d===t?'Today':wk(x.d)}</span></div>`).join('')}</div>
+ <div class="sumbar" style="margin:12px 0 0"><span>7-day cash <b class="c-cash">${rs(sumBy(days,x=>x.cash))}</b></span><span>Credit <b class="c-cred">${rs(sumBy(days,x=>x.cred))}</b></span></div></div>
+ <div class="h"><h2>Who owes you</h2><a href="#labs">All labs</a></div>
+ <div class="card hbar">${owes.length?owes.map(x=>`<a class="r" href="#lab" data-a="lab" data-id="${x.p.id}"><div class="t"><span>${esc(x.p.name)}</span><b>${rs(x.o.outstanding)}</b></div><div class="track"><i class="bg-red" style="width:${x.o.overdue/omx*100}%"></i><i class="bg-cred" style="width:${(x.o.outstanding-x.o.overdue)/omx*100}%;opacity:.75"></i></div></a>`).join('')+`<div class="legend"><span><i class="dot bg-red"></i>Overdue</span><span><i class="dot bg-cred"></i>Not yet due</span></div>`:'<div class="empty">No lab owes you anything.</div>'}</div>
+ </div>
+ <div>
+ <div class="h"><h2>What is pending</h2><a href="#bills" data-a="billfilter" data-v="open">Open bills</a></div>
+ <div class="card donut"><div class="ring" style="background:${pie(pend.map(x=>[x.amt,x.col]))}"><div><span><b>${kfmt(recv)}</b>to receive</span></div></div>
+  <ul>${pend.map(x=>`<li><i class="dot" style="background:${x.col}"></i>${x.l}<b>${rs(x.amt)}</b></li>`).join('')}</ul></div>
+ ${overB.length?`<div class="list" style="margin-top:10px">${overB.slice(0,4).map(b=>{const p=party(b.partyId),x=C.B[b.id],late=Math.round((parse(t)-parse(b.due))/864e5);return `<div class="item"><span class="av b-red">${ic('alert')}</span><button class="mid" style="text-align:left" data-a="bill" data-id="${b.id}"><b>${esc(p.name)}</b><span>Bill #${b.no} · ${late} day${late===1?'':'s'} late · ${rs(x.bal)}</span></button><a class="btn wa sm" style="width:auto;padding:0 12px" target="_blank" rel="noopener" href="${waLink(p.phone,remindText(b))}">${ic('wa',18)}Remind</a></div>`}).join('')}</div>`:''}
+ <div class="h"><h2>This month: cash vs credit</h2></div>
+ <div class="card donut"><div class="ring" style="background:conic-gradient(var(--cash) 0 ${pc}%,var(--cred) ${pc}% 100%)"><div><span><b>${kfmt(mc+mr)}</b>total</span></div></div>
+  <ul><li><i class="dot bg-cash"></i>Cash<b>${rs(mc)}</b></li><li><i class="dot bg-cred"></i>Credit<b>${rs(mr)}</b></li><li style="color:var(--mute)">${pc}% cash · ${100-pc}% credit</li></ul></div>
+ <div class="h"><h2>Money in, by month</h2></div>
+ <div class="card"><div class="chart" style="height:130px">${months.map(m=>`<div class="col" title="${m.l}: cash ${rs(m.cash)}, lab payments ${rs(m.rec)}"><div class="bars" style="flex-direction:column;justify-content:flex-end;align-items:center;gap:2px"><i class="b bg-pri" style="width:28px;height:${m.rec/mmx*100}%"></i><i class="b bg-cash" style="width:28px;border-radius:3px;height:${m.cash/mmx*100}%"></i></div><span class="d">${m.l} · ${kfmt(m.cash+m.rec)}</span></div>`).join('')}</div>
+  <div class="legend" style="margin-top:10px"><span><i class="dot bg-cash"></i>Cash patients</span><span><i class="dot bg-pri"></i>Lab payments</span></div></div>
+ <div class="h"><h2>Recent cases</h2><a href="#cases">See all</a></div>
+ <div class="list">${recent.map(caseItem).join('')}</div>
+ </div></div>
+ <div class="card" style="margin-top:16px;display:flex;gap:12px;align-items:center"><span class="ic pri" style="width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none">${ic('cal')}</span><div style="flex:1"><b>Day closing report</b><p class="sub" style="margin:0">Today's cash, credit and payments in one message</p></div><a class="btn wa sm" style="width:auto;padding:0 14px" target="_blank" rel="noopener" href="${waLink(S.settings.ownerPhone||'',dayText())}">${ic('wa',18)}Send</a></div>
+ <p class="foot-note">Demo by StackHive · sample data only, saved on this device</p>`;
+}
+function pie(parts){const tot=parts.reduce((s,x)=>s+x[0],0)||1;let a=0;return 'conic-gradient('+parts.map(([v,c])=>{const f=a;a+=v/tot*100;return c+' '+f+'% '+a+'%'}).join(',')+')'}
+function remindText(b){const p=party(b.partyId),x=C.B[b.id];return `Assalam o alaikum,\nA reminder from *${S.settings.name}*: Bill #${b.no} for ${p.name} (${fd(b.from)} to ${fd(b.to)}) has a balance of *${rs(x.bal)}*. It was due on ${fdy(b.due)}.\nPlease clear it at your earliest. Thank you.`}
+function dayText(){const t=today(),tc=S.cases.filter(c=>c.date===t),ca=tc.filter(c=>c.type==='cash'),cr=tc.filter(c=>c.type==='credit'),py=S.payments.filter(y=>y.date===t);
+ return `*${S.settings.name}* · Day closing ${fdy(t)}\n\nCash patients: ${ca.length} · ${rs(sumBy(ca,c=>c.net))}\nCredit cases: ${cr.length} · ${rs(sumBy(cr,c=>c.net))}\nPayments from labs: ${py.length} · ${rs(sumBy(py,y=>y.amount))}\n\n*Cash in hand today: ${rs(sumBy(ca,c=>c.net)+sumBy(py.filter(y=>y.method==='Cash'),y=>y.amount))}*\nTotal to receive from labs: ${rs(sumBy(Object.values(C.P),p=>p.outstanding))}`}
+function caseItem(c){
+ const p=party(c.partyId),cr=c.type==='credit';
+ return `<button class="item" data-a="case" data-id="${c.id}"><span class="av ${cr?'b-cred':'b-cash'}">${esc(initials(c.patient.name))}</span><span class="mid"><b>${esc(c.patient.name)}</b><span>#${c.no} · ${c.tests.length} test${c.tests.length>1?'s':''} · ${cr?esc(p?p.name:'Lab'):'Walk-in'}</span></span><span class="end"><b>${rs(c.net)}</b><span class="badge ${cr?'b-cred':'b-cash'}">${cr?'Credit':'Cash'}</span></span></button>`;
+}
+
+/* cases list */
+function filtCases(){
+ const f=U.cf,t=today();let from='',to=t;
+ if(f.per==='today')from=t;else if(f.per==='week')from=addDays(t,-6);else if(f.per==='month')from=monthStart(t);else if(f.per==='custom'){from=f.from;to=f.to||t}
+ const q=f.q.trim().toLowerCase();
+ return S.cases.filter(c=>(!from||c.date>=from)&&(!to||c.date<=to)&&(f.type==='all'||c.type===f.type)&&(f.party==='all'||c.partyId===f.party)
+  &&(f.st==='all'||(f.st==='unbilled'?c.type==='credit'&&!c.billId:f.st==='billed'?!!c.billId:c.type==='cash'))
+  &&(!q||c.patient.name.toLowerCase().includes(q)||String(c.no).includes(q)||c.tests.some(x=>x.name.toLowerCase().includes(q))))
+  .sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+}
+function cases(){
+ const f=U.cf;
+ const ch=(k,v,l)=>`<button class="chip ${f[k]===v?'on':''}" data-a="cf" data-k="${k}" data-v="${v}">${l}</button>`;
+ return `<div class="title">Cases</div><p class="sub" style="margin-bottom:12px">Every patient registered at the counter</p>
+ <label class="search">${ic('search')}<input id="cq" placeholder="Search name, case no or test" value="${esc(f.q)}" aria-label="Search cases"></label>
+ <div class="chips">${ch('per','today','Today')}${ch('per','week','7 days')}${ch('per','month','This month')}${ch('per','all','All')}${ch('per','custom','Pick dates')}</div>
+ ${f.per==='custom'?`<div class="row2" style="margin-bottom:8px"><input class="in" type="date" id="cfrom" value="${f.from}" aria-label="From date"><input class="in" type="date" id="cto" value="${f.to}" aria-label="To date"></div>`:''}
+ <div class="chips">${ch('type','all','Cash + credit')}${ch('type','cash','Cash only')}${ch('type','credit','Credit only')}${ch('st','unbilled','Not billed yet')}${ch('st','billed','Billed')}${f.st!=='all'?ch('st','all','Any status'):''}</div>
+ <select class="in" id="cparty" style="margin-bottom:10px" aria-label="Filter by lab"><option value="all">All labs and walk-ins</option>${S.parties.map(p=>`<option value="${p.id}" ${f.party===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+ <div id="clist">${caseList()}</div>`;
+}
+function caseList(){
+ const L=filtCases(),cash=sumBy(L.filter(c=>c.type==='cash'),c=>c.net),cr=sumBy(L.filter(c=>c.type==='credit'),c=>c.net);
+ return `<div class="sumbar"><span>${L.length} cases</span><span>Cash <b class="c-cash">${rs(cash)}</b> · Credit <b class="c-cred">${rs(cr)}</b></span></div>
+ <div class="list">${L.length?L.slice(0,150).map(c=>caseItem(c).replace('<span class="mid">',`<span class="mid">`).replace(`#${c.no} ·`,`#${c.no} · ${fd(c.date)} ${t12(c.time)} ·`)).join(''):'<div class="empty">No cases match these filters.</div>'}</div>
+ ${L.length>150?`<p class="sub" style="text-align:center;margin-top:10px">Showing the latest 150. Narrow the dates to see older ones.</p>`:''}`;
+}
+
+/* receipt */
+function receiptHTML(c){
+ const p=party(c.partyId),cr=c.type==='credit',s=S.settings;
+ return `<div class="doc"><div class="dh"><div><b>${esc(s.name)}</b><span>${esc(s.address)}</span><span>${esc(s.phone)}</span></div><div style="text-align:right"><b>${cr?'Credit slip':'Receipt'}</b><span>#${c.no}</span><span>${fdy(c.date)} · ${t12(c.time)}</span></div></div>
+ <div class="kv"><span>Patient</span><b>${esc(c.patient.name)}</b><span>Age / sex</span><b>${esc(c.patient.age||'-')} / ${c.patient.gender==='F'?'Female':'Male'}</b>${c.patient.phone?`<span>Phone</span><b>${esc(c.patient.phone)}</b>`:''}${cr?`<span>Referred by</span><b>${esc(p?p.name:'')}</b>`:''}</div>
+ <table><thead><tr><th>Test</th><th class="n">Price</th></tr></thead><tbody>${c.tests.map(x=>`<tr><td>${esc(x.name)}</td><td class="n">${rs(x.price)}</td></tr>`).join('')}</tbody></table>
+ <div class="totals" style="margin-top:10px"><div><span>Total</span><span>${rs(c.gross)}</span></div>${c.disc?`<div><span>${cr?'Lab share ('+(p?p.share:'')+'%)':'Discount'}</span><span>- ${rs(c.disc)}</span></div>`:''}<div class="net"><span>${cr?'Billed to lab':'Paid'}</span><span>${rs(c.net)}</span></div></div>
+ <div style="text-align:center;margin-top:14px"><span class="stamp ${cr?'c-cred':'c-cash'}">${cr?(c.billId?'ON BILL #'+(billBy(c.billId)||{}).no:'ON CREDIT'):'PAID · CASH'}</span></div>
+ <div class="foot">${esc(s.footer)}</div></div>`;
+}
+function receiptText(c){
+ const p=party(c.partyId),cr=c.type==='credit';
+ return `*${S.settings.name}*\n${cr?'Credit slip':'Receipt'} #${c.no} · ${fdy(c.date)}\nPatient: ${c.patient.name}\nTests: ${c.tests.map(x=>x.name).join(', ')}\nTotal: ${rs(c.gross)}${c.disc?`\n${cr?'Lab share':'Discount'}: ${rs(c.disc)}`:''}\n${cr?'Billed to '+(p?p.name:'lab'):'Paid in cash'}: ${rs(c.net)}\n${S.settings.footer}`;
+}
+function openCase(id,fresh){
+ const c=caseBy(id);if(!c)return;const p=party(c.partyId);
+ const phone=c.type==='credit'&&!c.patient.phone?(p&&p.phone):c.patient.phone;
+ openSheet(fresh?'Saved':'Case #'+c.no,`${fresh?`<p class="sub" style="margin:-6px 2px 12px">${c.type==='cash'?'Cash received. Hand over or send the receipt.':'Added to '+esc(p.name)+'\'s account. It will go on their next bill.'}</p>`:''}
+ ${receiptHTML(c)}
+ <div class="btns" style="margin-top:14px"><button class="btn ghost" data-a="printcase" data-id="${c.id}">${ic('print')}Print</button><a class="btn wa" target="_blank" rel="noopener" href="${waLink(phone,receiptText(c))}">${ic('wa')}WhatsApp</a></div>
+ ${fresh?`<button class="btn" style="margin-top:10px" data-a="newagain">${ic('plus')}Next patient</button>`:(!c.billId?`<button class="btn red sm" style="margin-top:10px" data-a="delcase" data-id="${c.id}">${ic('trash')}Delete this case</button>`:`<p class="sub" style="text-align:center;margin-top:12px">This case is on bill #${billBy(c.billId).no}, so it can't be deleted.</p>`)}`);
+}
+
+/* new case */
+function newCase(){
+ const n=U.nc;
+ return `<div class="title">New case</div><p class="sub" style="margin-bottom:14px">Register a patient in a few taps</p>
+ <div class="lbl" style="margin:0 2px 8px">How will this case be paid?</div>
+ <div class="seg"><button class="cash ${n.type==='cash'?'on':''}" data-a="nctype" data-v="cash"><span class="ic cash" style="width:38px;height:38px;border-radius:12px;display:grid;place-items:center">${ic('cash')}</span><span><b>Cash</b><span>Patient pays now</span></span></button>
+ <button class="cred ${n.type==='credit'?'on':''}" data-a="nctype" data-v="credit"><span class="ic cred" style="width:38px;height:38px;border-radius:12px;display:grid;place-items:center">${ic('cred')}</span><span><b>Credit</b><span>Sent by a lab, billed later</span></span></button></div>
+ <div id="ncparty" style="margin-top:14px"></div>
+ <div class="card" style="margin-top:14px">
+  <div class="field"><label for="nname">Patient name</label><input class="in" id="nname" value="${esc(n.name)}" placeholder="Full name" autocomplete="off"></div>
+  <div class="row2"><div class="field"><label for="nage">Age</label><input class="in" id="nage" inputmode="numeric" value="${esc(n.age)}" placeholder="Years"></div>
+  <div class="field"><span class="lbl">Sex</span><div class="toggle" id="ngen"><button data-a="ncgen" data-v="M" class="${n.gender==='M'?'on':''}">Male</button><button data-a="ncgen" data-v="F" class="${n.gender==='F'?'on':''}">Female</button></div></div></div>
+  <div class="field" style="margin:0"><label for="nphone">WhatsApp number (optional)</label><input class="in" id="nphone" inputmode="tel" value="${esc(n.phone)}" placeholder="03xx xxxxxxx"></div>
+ </div>
+ <div class="h"><h2>Tests</h2><span class="sub" id="ncount"></span></div>
+ <div class="card"><div id="ncsel"></div>
+  <label class="search" style="box-shadow:none;border:1.5px solid var(--line);margin:10px 0 4px">${ic('search')}<input id="ntq" placeholder="Search tests, e.g. CBC" value="${esc(n.q)}" autocomplete="off" aria-label="Search tests"></label>
+  <div id="ncres"></div></div>
+ <div class="card" style="margin-top:14px" id="ncsum"></div>
+ <div class="sticky"><button class="btn" data-a="ncsave" id="ncsave">${ic('check')}Save case</button></div>`;
+}
+function ncTotals(){
+ const n=U.nc,gross=sumBy(n.tests,id=>(S.tests.find(t=>t.id===id)||{price:0}).price);
+ let disc=0;const p=party(n.partyId);
+ if(n.type==='credit')disc=p?Math.round(gross*p.share/100):0;else disc=Math.min(gross,Math.max(0,Number(n.disc)||0));
+ return{gross,disc,net:gross-disc,p};
+}
+function ncPaint(){
+ const n=U.nc,{gross,disc,net,p}=ncTotals();
+ const pe=$('#ncparty');if(!pe)return;
+ pe.innerHTML=n.type==='credit'?`<div class="card"><div class="field" style="margin:0"><label for="nparty">Which lab sent this case?</label><select class="in" id="nparty"><option value="">Choose a lab</option>${S.parties.map(x=>`<option value="${x.id}" ${n.partyId===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+  ${p?`<p class="sub" style="margin-top:8px">${esc(p.name)} gets ${p.share}% share · billed ${p.cycle} · balance ${rs(C.P[p.id].outstanding)}</p>`:''}<button class="btn soft sm" style="margin-top:10px" data-a="addlab">${ic('plus')}Add a new lab</button></div>`:'';
+ $('#ncsel').innerHTML=n.tests.length?n.tests.map(id=>{const t=S.tests.find(x=>x.id===id);return `<div class="testrow"><div class="mid"><b>${esc(t.name)}</b><span>${rs(t.price)}</span></div><button class="add rm" data-a="ncrm" data-id="${id}" aria-label="Remove ${esc(t.name)}">${ic('x',18)}</button></div>`}).join(''):'<p class="sub" style="padding:4px 0">No test added yet. Search below or tap a popular test.</p>';
+ ncResults();
+ $('#ncount').textContent=n.tests.length?n.tests.length+' selected':'';
+ $('#ncsum').innerHTML=`<div class="totals"><div><span>Tests total</span><span>${rs(gross)}</span></div>
+  ${n.type==='cash'?`<div style="align-items:center"><label for="ndisc">Discount (Rs)</label><input class="in" id="ndisc" inputmode="numeric" style="width:120px;height:44px;text-align:right" value="${esc(n.disc)}" placeholder="0"></div>`:`<div><span>Lab share ${p?'('+p.share+'%)':''}</span><span>- ${rs(disc)}</span></div>`}
+  <div class="net"><span>${n.type==='cash'?'Collect in cash':'Add to lab account'}</span><span class="${n.type==='cash'?'c-cash':'c-cred'}">${rs(net)}</span></div>
+  ${n.type==='cash'?`<div style="align-items:center"><label for="nrecv">Cash given by patient</label><input class="in" id="nrecv" inputmode="numeric" style="width:120px;height:44px;text-align:right" value="${esc(n.recv)}" placeholder="${net}"></div><div id="nchange" style="color:var(--mute)">${changeTxt(net)}</div>`:''}</div>`;
+ $('#ncsave').innerHTML=ic('check')+(n.type==='cash'?'Save & give receipt':'Save to lab account');
+}
+function changeTxt(net){const r=Number(U.nc.recv)||0;if(!r)return'<span></span><span></span>';return r>=net?`<span>Return to patient</span><b>${rs(r-net)}</b>`:`<span class="c-red">Short by</span><b class="c-red">${rs(net-r)}</b>`}
+function ncResults(){
+ const n=U.nc,q=n.q.trim().toLowerCase();
+ const L=(q?S.tests.filter(t=>t.name.toLowerCase().includes(q)):S.tests.slice(0,6));
+ $('#ncres').innerHTML=(q?'':'<div class="lbl" style="margin:8px 0 2px">Popular tests</div>')+(L.length?L.slice(0,8).map(t=>{const on=n.tests.includes(t.id);return `<div class="testrow"><div class="mid"><b>${esc(t.name)}</b><span>${rs(t.price)}</span></div><button class="add ${on?'done':''}" data-a="${on?'ncrm':'ncadd'}" data-id="${t.id}" aria-label="${on?'Remove':'Add'} ${esc(t.name)}">${ic(on?'check':'plus',18)}</button></div>`}).join(''):`<p class="sub" style="padding:8px 0">No test called "${esc(n.q)}". Add it with its price in Settings.</p>`);
+}
+function ncSave(){
+ const n=U.nc,{gross,disc,net,p}=ncTotals();
+ if(n.type==='credit'&&!p)return toast('Choose the lab that sent this case');
+ if(!n.name.trim())return toast('Enter the patient name'),$('#nname').focus();
+ if(!n.tests.length)return toast('Add at least one test');
+ if(n.type==='cash'&&n.recv&&Number(n.recv)<net)return toast('Cash given is less than the amount due');
+ const no=S.seq.c++;
+ const c={id:'c'+no,no,date:today(),time:nowTime(),patient:{name:n.name.trim(),age:n.age.trim(),gender:n.gender,phone:n.phone.trim()},tests:n.tests.map(id=>{const t=S.tests.find(x=>x.id===id);return{id,name:t.name,price:t.price}}),gross,disc,net,type:n.type,partyId:n.type==='credit'?p.id:'',billId:null,method:n.type==='cash'?'Cash':''};
+ S.cases.push(c);save();const keep=n.type,kp=n.partyId;U.nc=freshNC(keep);U.nc.partyId=kp;
+ render(false);openCase(c.id,true);
+}
+
+/* labs */
+function labs(){
+ const L=S.parties.slice().sort((a,b)=>C.P[b.id].outstanding-C.P[a.id].outstanding);
+ const tot=sumBy(L,p=>C.P[p.id].outstanding),un=sumBy(L,p=>C.P[p.id].unbilled);
+ return `<div class="title">Labs</div><p class="sub" style="margin-bottom:12px">Labs that send you cases on credit (udhaar). Tap a lab to see its full account.</p>
+ <div class="grid2"><div class="card stat"><div class="lab">Total to receive</div><div class="val c-cred">${rs(tot)}</div></div><div class="card stat"><div class="lab">Not billed yet</div><div class="val">${rs(un)}</div></div></div>
+ <div class="h"><h2>${L.length} labs</h2><button data-a="addlab">${ic('plus',16)} Add lab</button></div>
+ <div class="list">${L.map(p=>{const o=C.P[p.id];return `<button class="item" data-a="lab" data-id="${p.id}"><span class="av b-cred">${esc(initials(p.name))}</span><span class="mid"><b>${esc(p.name)}</b><span>${esc(p.area||'')} · billed ${p.cycle} · ${o.cases} cases</span></span><span class="end"><b class="${o.outstanding>0?'c-cred':''}">${rs(o.outstanding)}</b>${o.overdue>0?`<span class="badge b-red">Overdue</span>`:o.outstanding>0?`<span class="badge b-mute">Due</span>`:`<span class="badge b-cash">Clear</span>`}</span></button>`}).join('')||'<div class="empty">No labs yet. Add the first one.</div>'}</div>
+ <div class="btns" style="margin-top:14px"><button class="btn soft" data-a="genbill">${ic('bill')}Make bills</button><button class="btn" data-a="pay">${ic('recv')}Receive payment</button></div>`;
+}
+function ledgerRows(pid){
+ const rows=[];
+ S.cases.filter(c=>c.partyId===pid).forEach(c=>rows.push({d:c.date,k:c.time,t:`#${c.no} ${c.patient.name}`,dr:c.net,cr:0}));
+ S.payments.filter(y=>y.partyId===pid).forEach(y=>rows.push({d:y.date,k:'99',t:`Payment · ${y.method}`,dr:0,cr:y.amount,y:y.id}));
+ rows.sort((a,b)=>(a.d+a.k).localeCompare(b.d+b.k));let bal=0;rows.forEach(r=>{bal+=r.dr-r.cr;r.bal=bal});return rows;
+}
+function lab(){
+ const p=party(U.id);if(!p)return labs();const o=C.P[p.id];
+ const bl=S.bills.filter(b=>b.partyId===p.id).sort((a,b)=>b.issued.localeCompare(a.issued));
+ const rows=ledgerRows(p.id).reverse();
+ const cs=S.cases.filter(c=>c.partyId===p.id).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+ const tab=U.ptab;
+ return `<a class="back" href="#labs">${ic('back',18)}Labs</a>
+ <div class="phead"><span class="av">${esc(initials(p.name))}</span><div style="flex:1"><div class="title" style="font-size:21px">${esc(p.name)}</div><p class="sub">${esc(p.area||'')} · ${p.share}% share · billed ${p.cycle} · ${p.terms} days to pay${p.phone?' · '+esc(p.phone):''}</p></div><button class="iconbtn" style="background:#fff;box-shadow:var(--sh)" data-a="editlab" data-id="${p.id}" aria-label="Edit lab">${ic('edit')}</button></div>
+ <div class="hero" style="margin-top:14px;background:linear-gradient(135deg,#9A3412,#C2410C 60%,#EA580C)"><small>Balance to receive</small><div class="big">${rs(o.outstanding)}</div>
+  <div class="row"><span class="pill">Not billed ${rs(o.unbilled)}</span><span class="pill">On bills ${rs(o.billedDue)}</span>${o.overdue?`<span class="pill">${ic('alert',15)} Overdue ${rs(o.overdue)}</span>`:''}</div></div>
+ <div class="btns3" style="margin-top:12px"><button class="btn" data-a="pay" data-id="${p.id}">${ic('recv')}Receive</button><button class="btn soft" data-a="genbill" data-id="${p.id}">${ic('bill')}Make bill</button><a class="btn wa" target="_blank" rel="noopener" href="${waLink(p.phone,stmtText(p))}">${ic('wa')}Statement</a></div>
+ ${o.overdue>0?`<a class="btn sm" style="margin-top:10px;background:var(--redS);color:var(--red)" target="_blank" rel="noopener" href="${waLink(p.phone,remindText(S.bills.filter(b=>b.partyId===p.id&&C.B[b.id].st==='overdue').sort((a,b)=>a.due.localeCompare(b.due))[0]))}">${ic('wa',18)}Send overdue reminder · ${rs(o.overdue)}</a>`:''}
+ ${o.lastPay?`<p class="sub" style="margin-top:10px">Last payment ${rs(o.lastPay.amount)} on ${fd(o.lastPay.date)} by ${esc(o.lastPay.method)}</p>`:''}
+ <div class="tabbar">${[['ledger','Ledger'],['bills','Bills ('+bl.length+')'],['cases','Cases ('+cs.length+')']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="ptab" data-v="${k}">${l}</button>`).join('')}</div>
+ ${tab==='ledger'?`<div class="doc ledger" style="padding:12px 14px"><table><thead><tr><th>Date</th><th>Detail</th><th class="n">Amount</th><th class="n">Balance</th></tr></thead><tbody>${rows.slice(0,80).map(r=>`<tr><td>${fd(r.d)}</td><td>${esc(r.t)}</td><td class="n ${r.cr?'c-cash':''}">${r.cr?'- '+rs(r.cr):rs(r.dr)}</td><td class="n"><b>${rs(r.bal)}</b></td></tr>`).join('')||'<tr><td colspan="4" class="empty">No entries yet</td></tr>'}</tbody></table>${rows.length>80?'<p class="sub" style="margin-top:8px">Showing the latest 80 entries.</p>':''}</div><p class="sub" style="margin-top:8px">Cases add to the balance, payments (green) reduce it.</p>`:''}
+ ${tab==='bills'?`<div class="list">${bl.map(billItem).join('')||'<div class="empty">No bills yet. Tap Make bill.</div>'}</div>`:''}
+ ${tab==='cases'?`<div class="list">${cs.slice(0,100).map(c=>caseItem(c).replace(`#${c.no} ·`,`#${c.no} · ${fd(c.date)} · ${c.billId?'Bill #'+billBy(c.billId).no:'Not billed'} ·`)).join('')||'<div class="empty">No cases yet</div>'}</div>`:''}`;
+}
+function stmtText(p){
+ const o=C.P[p.id],open=S.bills.filter(b=>b.partyId===p.id&&C.B[b.id].bal>0);
+ return `*${S.settings.name}*\nAccount statement for ${p.name} · ${fdy(today())}\n\n${open.map(b=>`Bill #${b.no} (${fd(b.from)} to ${fd(b.to)}): ${rs(C.B[b.id].bal)} due ${fd(b.due)}${C.B[b.id].st==='overdue'?' (overdue)':''}`).join('\n')||'No open bills.'}\nCases not yet billed: ${rs(o.unbilled)}\n\n*Total balance: ${rs(o.outstanding)}*\nThank you.`;
+}
+function labForm(p){
+ p=p||{name:'',area:'',phone:'',cycle:'weekly',share:25,terms:3};
+ openSheet(p.id?'Edit lab':'Add a lab',`<div class="field"><label for="lname">Lab name</label><input class="in" id="lname" value="${esc(p.name)}" placeholder="e.g. Alpha Diagnostics"></div>
+ <div class="field"><label for="larea">Area</label><input class="in" id="larea" value="${esc(p.area)}" placeholder="e.g. Model Town"></div>
+ <div class="field"><label for="lphone">WhatsApp number</label><input class="in" id="lphone" inputmode="tel" value="${esc(p.phone)}" placeholder="03xx xxxxxxx"></div>
+ <div class="field"><span class="lbl">Bill them</span><div class="toggle" id="lcycle"><button data-a="tog" data-v="weekly" class="${p.cycle==='weekly'?'on':''}">Every week</button><button data-a="tog" data-v="monthly" class="${p.cycle==='monthly'?'on':''}">Every month</button></div></div>
+ <div class="row2"><div class="field"><label for="lshare">Lab share %</label><input class="in" id="lshare" inputmode="numeric" value="${p.share}"></div><div class="field"><label for="lterms">Days to pay</label><input class="in" id="lterms" inputmode="numeric" value="${p.terms}"></div></div>
+ <p class="sub" style="margin:-4px 2px 14px">Lab share is the discount this lab gets on test prices.</p>
+ <button class="btn" data-a="savelab" data-id="${p.id||''}">${ic('check')}${p.id?'Save changes':'Add lab'}</button>
+ ${p.id&&!S.cases.some(c=>c.partyId===p.id)?`<button class="btn red sm" style="margin-top:10px" data-a="dellab" data-id="${p.id}">${ic('trash')}Delete lab</button>`:''}`);
+}
+
+/* bills */
+function billItem(b){
+ const p=party(b.partyId),x=C.B[b.id],[l,cl]=ST[x.st];
+ return `<button class="item" data-a="bill" data-id="${b.id}"><span class="av ${cl}">${ic('bill')}</span><span class="mid"><b>Bill #${b.no} · ${esc(p?p.name:'')}</b><span>${fd(b.from)} to ${fd(b.to)} · ${b.caseIds.length} cases · due ${fd(b.due)}</span></span><span class="end"><b>${rs(x.bal>0?x.bal:b.amount)}</b><span class="badge ${cl}">${l}</span></span></button>`;
+}
+function bills(){
+ const f=U.bf,all=S.bills.slice().sort((a,b)=>b.issued.localeCompare(a.issued)||b.no-a.no);
+ const L=all.filter(b=>f==='all'||(f==='open'?C.B[b.id].bal>0:C.B[b.id].st===f));
+ const cnt=k=>all.filter(b=>k==='open'?C.B[b.id].bal>0:C.B[b.id].st===k).length;
+ const ch=(v,l)=>`<button class="chip ${f===v?'on':''}" data-a="bf" data-v="${v}">${l}</button>`;
+ const due=sumBy(all,b=>C.B[b.id].bal),over=sumBy(all.filter(b=>C.B[b.id].st==='overdue'),b=>C.B[b.id].bal);
+ return `<div class="title">Bills</div><p class="sub" style="margin-bottom:12px">One bill per lab for its credit cases. Red means the due date has passed.</p>
+ <div class="grid2"><div class="card stat"><div class="lab">Open bills</div><div class="val">${rs(due)}</div></div><div class="card stat"><div class="lab">Overdue</div><div class="val c-red">${rs(over)}</div></div></div>
+ <button class="btn" style="margin:12px 0" data-a="genbill">${ic('bill')}Make new bills</button>
+ <div class="chips">${ch('open','Open ('+cnt('open')+')')}${ch('overdue','Overdue ('+cnt('overdue')+')')}${ch('partial','Part paid')}${ch('paid','Paid')}${ch('all','All')}</div>
+ <div class="list">${L.map(billItem).join('')||'<div class="empty">No bills here.</div>'}</div>`;
+}
+function billDoc(b){
+ const p=party(b.partyId),x=C.B[b.id],s=S.settings,[l,cl]=ST[x.st];
+ const cs=b.caseIds.map(caseBy).filter(Boolean);
+ return `<div class="doc"><div class="dh"><div><b>${esc(s.name)}</b><span>${esc(s.address)}</span><span>${esc(s.phone)}</span></div><div style="text-align:right"><b>Bill #${b.no}</b><span>Issued ${fdy(b.issued)}</span><span class="badge ${cl}" style="margin-top:4px">${l}</span></div></div>
+ <div class="kv"><span>Bill to</span><b>${esc(p?p.name:'')}</b><span>Period</span><b>${fd(b.from)} to ${fdy(b.to)}</b><span>Due date</span><b class="${x.st==='overdue'?'c-red':''}">${fdy(b.due)}</b></div>
+ <table><thead><tr><th>Date</th><th>Case / patient</th><th class="n">Amount</th></tr></thead><tbody>${cs.map(c=>`<tr><td>${fd(c.date)}</td><td>#${c.no} ${esc(c.patient.name)}<br><span style="color:var(--mute);font-size:12px">${esc(c.tests.map(t=>t.name.split(' (')[0]).join(', '))}</span></td><td class="n">${rs(c.net)}</td></tr>`).join('')}</tbody></table>
+ <div class="totals" style="margin-top:10px"><div><span>${cs.length} cases · tests total</span><span>${rs(sumBy(cs,c=>c.gross))}</span></div><div><span>Lab share</span><span>- ${rs(sumBy(cs,c=>c.disc))}</span></div><div style="font-weight:700"><span>Bill amount</span><span>${rs(b.amount)}</span></div><div class="c-cash"><span>Paid</span><span>- ${rs(x.paid)}</span></div><div class="net"><span>Balance</span><span class="${x.bal>0?'c-red':'c-cash'}">${rs(x.bal)}</span></div></div>
+ <div class="foot">Please pay by ${fdy(b.due)}. ${esc(s.footer)}</div></div>`;
+}
+function billText(b){
+ const p=party(b.partyId),x=C.B[b.id];
+ return `*${S.settings.name}*\nBill #${b.no} for ${p.name}\nPeriod: ${fd(b.from)} to ${fdy(b.to)}\nCases: ${b.caseIds.length}\nBill amount: ${rs(b.amount)}\nPaid: ${rs(x.paid)}\n*Balance: ${rs(x.bal)}*\nDue by: ${fdy(b.due)}\nThank you.`;
+}
+function bill(){
+ const b=billBy(U.id);if(!b)return bills();const p=party(b.partyId),x=C.B[b.id];
+ return `<a class="back" href="#bills">${ic('back',18)}Bills</a>
+ ${billDoc(b)}
+ <div class="btns3" style="margin-top:12px">${x.bal>0?`<button class="btn" data-a="pay" data-id="${p.id}" data-amt="${x.bal}">${ic('recv')}Receive</button>`:`<button class="btn soft" data-a="lab" data-id="${p.id}">${ic('lab')}Lab</button>`}<button class="btn ghost" data-a="printbill" data-id="${b.id}">${ic('print')}Print</button><a class="btn wa" target="_blank" rel="noopener" href="${waLink(p.phone,billText(b))}">${ic('wa')}WhatsApp</a></div>
+ <button class="btn red sm" style="margin-top:12px" data-a="delbill" data-id="${b.id}">${ic('trash')}Cancel this bill</button>
+ <p class="sub" style="text-align:center;margin-top:8px">Cancelling puts its cases back to "not billed". Payments stay on the lab's account.</p>`;
+}
+function genRange(pid,preset){
+ const t=today();
+ if(preset==='thisweek')return[weekStart(t),t];
+ if(preset==='lastweek'){const w=addDays(weekStart(t),-7);return[w,addDays(w,6)]}
+ if(preset==='thismonth')return[monthStart(t),t];
+ if(preset==='lastmonth'){const m=monthStart(addDays(monthStart(t),-1));return[m,monthEnd(m)]}
+ const cs=S.cases.filter(c=>c.type==='credit'&&!c.billId&&(!pid||c.partyId===pid)).map(c=>c.date).sort();
+ return[cs[0]||t,t];
+}
+const G={pid:'',preset:'all',from:'',to:''};
+function openGen(pid){G.pid=pid||'';G.preset='all';[G.from,G.to]=genRange(G.pid,'all');openSheet('Make bills',`<div id="gen"></div>`);genPaint()}
+function genPaint(){
+ const ps=G.pid?[party(G.pid)]:S.parties;
+ const rows=ps.map(p=>{const cs=S.cases.filter(c=>c.partyId===p.id&&!c.billId&&c.date>=G.from&&c.date<=G.to);return{p,n:cs.length,amt:sumBy(cs,c=>c.net)}});
+ const total=sumBy(rows,r=>r.amt),nb=rows.filter(r=>r.n).length;
+ const pr=(v,l)=>`<button class="chip ${G.preset===v?'on':''}" data-a="gpre" data-v="${v}">${l}</button>`;
+ $('#gen').innerHTML=`<div class="field"><label for="gparty">Lab</label><select class="in" id="gparty"><option value="">All labs</option>${S.parties.map(p=>`<option value="${p.id}" ${G.pid===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+ <div class="lbl" style="margin-bottom:8px">Which cases?</div>
+ <div class="chips">${pr('all','Everything not billed')}${pr('lastweek','Last week')}${pr('thisweek','This week')}${pr('lastmonth','Last month')}${pr('thismonth','This month')}</div>
+ <div class="row2" style="margin-bottom:14px"><div class="field" style="margin:0"><label for="gfrom">From</label><input class="in" type="date" id="gfrom" value="${G.from}"></div><div class="field" style="margin:0"><label for="gto">To</label><input class="in" type="date" id="gto" value="${G.to}"></div></div>
+ <div class="list">${rows.map(r=>`<div class="item"><span class="av b-cred">${esc(initials(r.p.name))}</span><span class="mid"><b>${esc(r.p.name)}</b><span>${r.n?r.n+' cases to bill':'Nothing to bill in these dates'}</span></span><span class="end"><b>${rs(r.amt)}</b></span></div>`).join('')}</div>
+ <button class="btn" style="margin-top:14px" data-a="gensave" ${nb?'':'disabled style="margin-top:14px;opacity:.5"'}>${ic('check')}${nb?`Create ${nb} bill${nb>1?'s':''} · ${rs(total)}`:'No cases to bill'}</button>`;
+}
+function genSave(){
+ const ps=G.pid?[party(G.pid)]:S.parties,t=today(),made=[];
+ for(const p of ps){
+  const cs=S.cases.filter(c=>c.partyId===p.id&&!c.billId&&c.date>=G.from&&c.date<=G.to);if(!cs.length)continue;
+  const ds=cs.map(c=>c.date).sort();
+  const b={id:'b'+uid(),no:S.seq.b++,partyId:p.id,from:ds[0],to:ds[ds.length-1],caseIds:cs.map(c=>c.id),amount:sumBy(cs,c=>c.net),issued:t,due:addDays(t,p.terms)};
+  cs.forEach(c=>c.billId=b.id);S.bills.push(b);made.push(b);
+ }
+ save();closeSheet();
+ if(made.length===1){go('bill',made[0].id)}else{U.bf='open';go('bills')}
+ toast(made.length+' bill'+(made.length>1?'s':'')+' created');
+}
+
+/* payments */
+const PY={pid:'',method:'Cash'};
+function openPay(pid,amt){
+ C=calc();PY.pid=pid||'';PY.method='Cash';
+ openSheet('Receive payment',`<div class="field"><label for="ypar">From lab</label><select class="in" id="ypar"><option value="">Choose a lab</option>${S.parties.map(p=>`<option value="${p.id}" ${PY.pid===p.id?'selected':''}>${esc(p.name)} · ${rs(C.P[p.id].outstanding)}</option>`).join('')}</select></div>
+ <div id="yinfo"></div>
+ <div class="field"><label for="yamt">Amount received (Rs)</label><input class="in" id="yamt" inputmode="numeric" value="${amt||''}" placeholder="0" style="font-size:22px;font-weight:800;height:58px"></div>
+ <div class="field"><span class="lbl">Paid by</span><div class="toggle" id="ymeth">${['Cash','Bank transfer','JazzCash','Easypaisa','Cheque'].map(m=>`<button data-a="ymeth" data-v="${m}" class="${m==='Cash'?'on':''}">${m}</button>`).join('')}</div></div>
+ <div class="row2"><div class="field"><label for="ydate">Date</label><input class="in" type="date" id="ydate" value="${today()}"></div><div class="field"><label for="ynote">Note</label><input class="in" id="ynote" placeholder="Optional"></div></div>
+ <button class="btn" data-a="paysave">${ic('check')}Save payment</button>
+ <p class="sub" style="margin-top:10px;text-align:center">The payment clears this lab's oldest bills first.</p>`);
+ payInfo(!amt);
+}
+function payInfo(fill){
+ const p=party(PY.pid),el=$('#yinfo');if(!el)return;
+ if(!p){el.innerHTML='';return}
+ const o=C.P[p.id];
+ el.innerHTML=`<div class="card" style="margin-bottom:14px;padding:12px 14px"><div class="totals"><div><span>On open bills</span><b>${rs(o.billedDue)}</b></div><div><span>Not billed yet</span><span>${rs(o.unbilled)}</span></div><div style="font-weight:800"><span>Total balance</span><span class="c-cred">${rs(o.outstanding)}</span></div></div>
+ <div class="toggle" style="margin-top:10px">${o.billedDue>0?`<button data-a="yfill" data-v="${o.billedDue}">Bills ${kfmt(o.billedDue)}</button>`:''}${o.outstanding>0?`<button data-a="yfill" data-v="${o.outstanding}">Full ${kfmt(o.outstanding)}</button>`:''}</div></div>`;
+ if(fill&&o.billedDue>0)$('#yamt').value=o.billedDue;
+}
+function paySave(){
+ const p=party(PY.pid),a=Math.round(Number($('#yamt').value)||0),d=$('#ydate').value||today();
+ if(!p)return toast('Choose the lab');if(a<=0)return toast('Enter the amount received');
+ const y={id:'y'+uid(),partyId:p.id,date:d,amount:a,method:PY.method,note:$('#ynote').value.trim()};
+ S.payments.push(y);save();C=calc();
+ const bal=C.P[p.id].outstanding;
+ const txt=`*${S.settings.name}*\nPayment received from ${p.name}\nAmount: ${rs(a)} (${y.method})\nDate: ${fdy(d)}\nRemaining balance: ${rs(bal)}\nThank you.`;
+ openSheet('Payment saved',`<div class="doc" style="text-align:center"><span class="ic cash" style="width:56px;height:56px;border-radius:18px;display:grid;place-items:center;margin:0 auto 10px">${ic('check',28)}</span><b style="font-size:24px">${rs(a)}</b><p class="sub">from ${esc(p.name)} · ${esc(y.method)} · ${fd(d)}</p><div class="totals" style="margin-top:14px;text-align:left"><div class="net"><span>Balance left</span><span class="${bal>0?'c-cred':'c-cash'}">${rs(bal)}</span></div></div></div>
+ <div class="btns" style="margin-top:14px"><a class="btn wa" target="_blank" rel="noopener" href="${waLink(p.phone,txt)}">${ic('wa')}Send receipt</a><button class="btn ghost" data-a="lab" data-id="${p.id}">${ic('lab')}Open lab</button></div>`);
+ render(false);
+}
+
+/* settings */
+function settings(){
+ const s=S.settings;
+ return `<div class="title">Settings</div><p class="sub" style="margin-bottom:12px">Centre details and test prices</p>
+ <div class="card"><div class="field"><label for="sname">Centre name</label><input class="in" id="sname" value="${esc(s.name)}"></div>
+ <div class="field"><label for="saddr">Address</label><input class="in" id="saddr" value="${esc(s.address)}"></div>
+ <div class="field"><label for="sphone">Phone</label><input class="in" id="sphone" value="${esc(s.phone)}"></div>
+ <div class="field"><label for="sown">Owner WhatsApp (for day closing report)</label><input class="in" id="sown" inputmode="tel" value="${esc(s.ownerPhone||'')}" placeholder="03xx xxxxxxx"></div>
+ <div class="field"><label for="sfoot">Line at the bottom of receipts</label><input class="in" id="sfoot" value="${esc(s.footer)}"></div>
+ <button class="btn" data-a="saveset">${ic('check')}Save details</button></div>
+ <div class="h"><h2>Test price list</h2><span class="sub">${S.tests.length} tests</span></div>
+ <div class="card"><div class="row2" style="grid-template-columns:minmax(0,1fr) 110px;margin-bottom:6px"><input class="in" id="tnew" placeholder="New test name"><input class="in" id="tprice" inputmode="numeric" placeholder="Price"></div><button class="btn soft sm" data-a="addtest">${ic('plus')}Add test</button>
+ <div style="margin-top:8px">${S.tests.map(t=>`<div class="testrow"><div class="mid"><b>${esc(t.name)}</b></div><input class="in" style="width:110px;height:44px;text-align:right" inputmode="numeric" value="${t.price}" data-price="${t.id}" aria-label="Price of ${esc(t.name)}"></div>`).join('')}</div>
+ <p class="sub" style="margin-top:8px">Price changes apply to new cases. Old receipts keep their price.</p></div>
+ <div class="h"><h2>Demo data</h2></div>
+ <div class="card"><p class="sub" style="margin:0 0 12px">Everything is saved on this phone only. Start fresh to bring back the sample data.</p><button class="btn soft" style="margin-bottom:10px" data-a="showguide">Show the "How this works" guide</button><button class="btn red" data-a="reset">${ic('trash')}Reset sample data</button></div>
+ <p class="foot-note">Demo by StackHive · built for collection points and labs</p>`;
+}
+function confirmSheet(title,msg,btn,act,id){openSheet(title,`<p style="margin:0 2px 16px">${msg}</p><div class="btns"><button class="btn ghost" data-a="close">Keep it</button><button class="btn" style="background:var(--red)" data-a="${act}" data-id="${id||''}" data-ok="1">${btn}</button></div>`)}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-a]');
+ if(e.target.id==='ov'){closeSheet();return}
+ if(!el)return;
+ const a=el.dataset.a,id=el.dataset.id,v=el.dataset.v;
+ const A={
+  close:closeSheet,
+  hideguide:()=>{S.guide=false;save();render(false)},
+  showguide:()=>{S.guide=true;save();go('home')},
+  newtype:()=>{U.nc=freshNC(v)},
+  newagain:()=>{closeSheet();go('new');setTimeout(()=>$('#nname')&&$('#nname').focus(),50)},
+  pay:()=>{e.preventDefault();openPay(id||'',el.dataset.amt?Number(el.dataset.amt):0)},
+  genbill:()=>{e.preventDefault();openGen(id)},
+  billfilter:()=>{U.bf=v},
+  case:()=>openCase(id),
+  lab:()=>{e.preventDefault();closeSheet();U.ptab='ledger';go('lab',id)},
+  bill:()=>{e.preventDefault();go('bill',id)},
+  cf:()=>{U.cf[el.dataset.k]=v;if(el.dataset.k==='per'&&v==='custom'&&!U.cf.from){U.cf.from=addDays(today(),-30);U.cf.to=today()}render(false)},
+  bf:()=>{U.bf=v;render(false)},
+  ptab:()=>{U.ptab=v;render(false)},
+  nctype:()=>{U.nc.type=v;if(v==='cash')U.nc.partyId='';ncPaint();document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))},
+  ncgen:()=>{U.nc.gender=v;document.querySelectorAll('#ngen button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))},
+  ncadd:()=>{if(!U.nc.tests.includes(id))U.nc.tests.push(id);ncPaint()},
+  ncrm:()=>{U.nc.tests=U.nc.tests.filter(x=>x!==id);ncPaint()},
+  ncsave:ncSave,
+  addlab:()=>labForm(),
+  editlab:()=>labForm(party(id)),
+  tog:()=>{el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
+  savelab:()=>{
+   const name=$('#lname').value.trim();if(!name)return toast('Enter the lab name');
+   const cyc=$('#lcycle .on').dataset.v,share=Math.min(90,Math.max(0,Number($('#lshare').value)||0)),terms=Math.max(0,Number($('#lterms').value)||0);
+   let p=id?party(id):null;
+   if(p)Object.assign(p,{name,area:$('#larea').value.trim(),phone:$('#lphone').value.trim(),cycle:cyc,share,terms});
+   else{p={id:'p'+uid(),name,area:$('#larea').value.trim(),phone:$('#lphone').value.trim(),cycle:cyc,share,terms};S.parties.push(p)}
+   save();closeSheet();toast(id?'Lab updated':'Lab added');
+   if(location.hash==='#new'){U.nc.partyId=p.id;C=calc();ncPaint()}else render(false);
+  },
+  dellab:()=>{if(!el.dataset.ok)return confirmSheet('Delete lab?','This lab has no cases. Delete it?','Delete','dellab',id);S.parties=S.parties.filter(p=>p.id!==id);S.payments=S.payments.filter(y=>y.partyId!==id);save();closeSheet();go('labs');toast('Lab deleted')},
+  printcase:()=>printDoc(receiptHTML(caseBy(id))),
+  printbill:()=>printDoc(billDoc(billBy(id))),
+  delcase:()=>{if(!el.dataset.ok)return confirmSheet('Delete case?','This removes the case and its amount from the records.','Delete','delcase',id);S.cases=S.cases.filter(c=>c.id!==id);save();closeSheet();render(false);toast('Case deleted')},
+  delbill:()=>{if(!el.dataset.ok)return confirmSheet('Cancel bill?','The cases on this bill go back to "not billed" and can be billed again.','Cancel bill','delbill',id);const b=billBy(id);S.cases.forEach(c=>{if(c.billId===id)c.billId=null});S.bills=S.bills.filter(x=>x.id!==id);save();closeSheet();go('bills');toast('Bill #'+b.no+' cancelled')},
+  gpre:()=>{G.preset=v;[G.from,G.to]=genRange(G.pid,v);genPaint()},
+  gensave:genSave,
+  ymeth:()=>{PY.method=v;el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
+  yfill:()=>{$('#yamt').value=v},
+  paysave:paySave,
+  saveset:()=>{Object.assign(S.settings,{name:$('#sname').value.trim()||'Collection Centre',address:$('#saddr').value.trim(),phone:$('#sphone').value.trim(),footer:$('#sfoot').value.trim(),ownerPhone:$('#sown').value.trim()});save();render(false);toast('Details saved')},
+  addtest:()=>{const n=$('#tnew').value.trim(),pr=Math.round(Number($('#tprice').value)||0);if(!n||pr<=0)return toast('Enter test name and price');S.tests.unshift({id:'t'+uid(),name:n,price:pr});save();render(false);toast('Test added')},
+  reset:()=>{if(!el.dataset.ok)return confirmSheet('Reset demo?','All cases, bills and payments you added will be replaced with fresh sample data.','Reset','reset');S=seed();save();U.nc=freshNC();closeSheet();go('home');toast('Sample data restored')}
+ };
+ if(A[a])A[a]();
+});
+document.addEventListener('input',e=>{
+ const t=e.target,n=U.nc;
+ if(t.id==='cq'){U.cf.q=t.value;$('#clist').innerHTML=caseList();return}
+ if(t.id==='nname')n.name=t.value;
+ if(t.id==='nage')n.age=t.value.replace(/\D/g,'').slice(0,3),t.value=n.age;
+ if(t.id==='nphone')n.phone=t.value;
+ if(t.id==='ntq'){n.q=t.value;ncResults()}
+ if(t.id==='ndisc'){n.disc=t.value.replace(/\D/g,'');const{net}=ncTotals();$('#ncsum .net span:last-child').textContent=rs(net);const ch=$('#nchange');if(ch)ch.innerHTML=changeTxt(net);$('#nrecv')&&($('#nrecv').placeholder=net)}
+ if(t.id==='nrecv'){n.recv=t.value.replace(/\D/g,'');$('#nchange').innerHTML=changeTxt(ncTotals().net)}
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='nparty'){U.nc.partyId=t.value;ncPaint()}
+ if(t.id==='cparty'){U.cf.party=t.value;$('#clist').innerHTML=caseList()}
+ if(t.id==='cfrom'||t.id==='cto'){U.cf[t.id==='cfrom'?'from':'to']=t.value;$('#clist').innerHTML=caseList()}
+ if(t.id==='gparty'){G.pid=t.value;[G.from,G.to]=genRange(G.pid,G.preset);genPaint()}
+ if(t.id==='gfrom'||t.id==='gto'){G[t.id==='gfrom'?'from':'to']=t.value;G.preset='custom';genPaint()}
+ if(t.id==='ypar'){PY.pid=t.value;payInfo(true)}
+ if(t.dataset.price){const x=S.tests.find(z=>z.id===t.dataset.price),pr=Math.round(Number(t.value)||0);if(x&&pr>0){x.price=pr;save();toast('Price updated')}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+addEventListener('hashchange',()=>{closeSheet();render()});
+load();render();
+}
+</script>
+</body>
+</html>
