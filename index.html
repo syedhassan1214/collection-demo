@@ -201,6 +201,11 @@ select.in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns=
 .steps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px;font-size:13.5px}
 .steps li{display:flex;gap:10px;align-items:flex-start}
 .steps .n{width:24px;height:24px;border-radius:8px;color:#fff;font-weight:800;font-size:12.5px;display:grid;place-items:center;flex:none;margin-top:1px}
+.vc .vh,.vc .vt{display:grid;text-align:center;gap:1px;font-size:12.5px;color:#333}
+.vc .vh b{font-size:16px;text-transform:uppercase;color:#111}
+.vc .vt{margin-top:12px}.vc .vt b{font-size:17px;color:#111;margin-bottom:2px}
+.vc .vr{margin:14px 0 8px;display:grid}.vc .vr b{font-size:26px;color:#C81E1E}.vc .vr span{color:#666;font-size:13px}
+.vc .vtab th{background:#EEE;color:#222;padding:7px 4px}.vc .vtab td{padding:8px 4px;font-size:12.5px}.vc .vtab .nt{color:#555;font-size:12px}
 .stmt h4{margin:16px 0 6px;font-size:14px;color:var(--pri2)}
 .stmt .pp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .stmt .pp div{background:#F7FAF9;border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:1px;font-size:12.5px;overflow-wrap:anywhere}
@@ -351,6 +356,7 @@ function migrate(){
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.v===1)S=x}catch(e){}if(!S&&mem)S=mem;if(!S){S=seed()}migrate();save()}
 function save(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const party=id=>S.parties.find(p=>p.id===id);
+const shareOf=p=>p&&p.shareOn!==false?(Number(p.share)||0):0;
 const caseBy=id=>S.cases.find(c=>c.id===id);
 const billBy=id=>S.bills.find(b=>b.id===id);
 
@@ -514,13 +520,13 @@ function receiptHTML(c){
  return `<div class="doc"><div class="dh"><div><b>${esc(s.name)}</b><span>${esc(s.address)}</span><span>${esc(s.phone)}</span></div><div style="text-align:right"><b>${cr?'Credit slip':'Receipt'}</b><span>#${c.no}</span><span>${fdy(c.date)} · ${t12(c.time)}</span></div></div>
  <div class="kv"><span>Patient</span><b>${esc(c.patient.name)}</b><span>Age / sex</span><b>${esc(c.patient.age||'-')} / ${c.patient.gender==='F'?'Female':'Male'}</b>${c.patient.phone?`<span>Phone</span><b>${esc(c.patient.phone)}</b>`:''}${cr?`<span>Referred by</span><b>${esc(p?p.name:'')}</b>`:''}</div>
  <table><thead><tr><th>Test</th><th class="n">Price</th></tr></thead><tbody>${c.tests.map(x=>`<tr><td>${esc(x.name)}</td><td class="n">${rs(x.price)}</td></tr>`).join('')}</tbody></table>
- <div class="totals" style="margin-top:10px"><div><span>Total</span><span>${rs(c.gross)}</span></div>${c.disc?`<div><span>${cr?'Lab share ('+(p?p.share:'')+'%)':'Discount'}</span><span>- ${rs(c.disc)}</span></div>`:''}<div class="net"><span>${cr?'Billed to lab':'Paid'}</span><span>${rs(c.net)}</span></div></div>
+ <div class="totals" style="margin-top:10px"><div><span>${cr?'Test rate':'Total'}</span><span>${rs(c.gross)}</span></div>${c.disc&&!cr?`<div><span>Discount</span><span>- ${rs(c.disc)}</span></div>`:''}<div class="net"><span>${cr?'Payable by lab':'Paid'}</span><span>${rs(c.net)}</span></div></div>
  <div style="text-align:center;margin-top:14px"><span class="stamp ${cr?'c-cred':'c-cash'}">${cr?(c.billId?'ON BILL #'+(billBy(c.billId)||{}).no:'ON CREDIT'):'PAID · CASH'}</span></div>
  <div class="foot">${esc(s.footer)}</div></div>`;
 }
 function receiptText(c){
  const p=party(c.partyId),cr=c.type==='credit';
- return `*${S.settings.name}*\n${cr?'Credit slip':'Receipt'} #${c.no} · ${fdy(c.date)}\nPatient: ${c.patient.name}\nTests: ${c.tests.map(x=>x.name).join(', ')}\nTotal: ${rs(c.gross)}${c.disc?`\n${cr?'Lab share':'Discount'}: ${rs(c.disc)}`:''}\n${cr?'Billed to '+(p?p.name:'lab'):'Paid in cash'}: ${rs(c.net)}\n${S.settings.footer}`;
+ return `*${S.settings.name}*\n${cr?'Credit slip':'Receipt'} #${c.no} · ${fdy(c.date)}\nPatient: ${c.patient.name}\nTests: ${c.tests.map(x=>x.name).join(', ')}\n${cr?'Test rate':'Total'}: ${rs(c.gross)}${c.disc&&!cr?`\nDiscount: ${rs(c.disc)}`:''}\n${cr?'Payable by '+(p?p.name:'lab'):'Paid in cash'}: ${rs(c.net)}\n${S.settings.footer}`;
 }
 function openCase(id,fresh){
  const c=caseBy(id);if(!c)return;const p=party(c.partyId);
@@ -555,19 +561,19 @@ function newCase(){
 function ncTotals(){
  const n=U.nc,gross=sumBy(n.tests,id=>(S.tests.find(t=>t.id===id)||{price:0}).price);
  let disc=0;const p=party(n.partyId);
- if(n.type==='credit')disc=p?Math.round(gross*p.share/100):0;else disc=Math.min(gross,Math.max(0,Number(n.disc)||0));
+ if(n.type==='credit')disc=p?Math.round(gross*shareOf(p)/100):0;else disc=Math.min(gross,Math.max(0,Number(n.disc)||0));
  return{gross,disc,net:gross-disc,p};
 }
 function ncPaint(){
  const n=U.nc,{gross,disc,net,p}=ncTotals();
  const pe=$('#ncparty');if(!pe)return;
  pe.innerHTML=n.type==='credit'?`<div class="card"><div class="field" style="margin:0"><label for="nparty">Which lab sent this case?</label><select class="in" id="nparty"><option value="">Choose a lab</option>${S.parties.map(x=>`<option value="${x.id}" ${n.partyId===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
-  ${p?`<p class="sub" style="margin-top:8px">${esc(p.name)} gets ${p.share}% share · billed ${p.cycle} · balance ${rs(C.P[p.id].outstanding)}</p>`:''}<button class="btn soft sm" style="margin-top:10px" data-a="addlab">${ic('plus')}Add a new lab</button></div>`:'';
+  ${p?`<p class="sub" style="margin-top:8px">${esc(p.name)}: ${shareOf(p)?shareOf(p)+'% discount':'no discount, full rate'} · billed ${p.cycle} · balance ${rs(C.P[p.id].outstanding)}</p>`:''}<button class="btn soft sm" style="margin-top:10px" data-a="addlab">${ic('plus')}Add a new lab</button></div>`:'';
  $('#ncsel').innerHTML=n.tests.length?n.tests.map(id=>{const t=S.tests.find(x=>x.id===id);return `<div class="testrow"><div class="mid"><b>${esc(t.name)}</b><span>${rs(t.price)}</span></div><button class="add rm" data-a="ncrm" data-id="${id}" aria-label="Remove ${esc(t.name)}">${ic('x',18)}</button></div>`}).join(''):'<p class="sub" style="padding:4px 0">No test added yet. Search below or tap a popular test.</p>';
  ncResults();
  $('#ncount').textContent=n.tests.length?n.tests.length+' selected':'';
  $('#ncsum').innerHTML=`<div class="totals"><div><span>Tests total</span><span>${rs(gross)}</span></div>
-  ${n.type==='cash'?`<div style="align-items:center"><label for="ndisc">Discount (Rs)</label><input class="in" id="ndisc" inputmode="numeric" style="width:120px;height:44px;text-align:right" value="${esc(n.disc)}" placeholder="0"></div>`:`<div><span>Lab share ${p?'('+p.share+'%)':''}</span><span>- ${rs(disc)}</span></div>`}
+  ${n.type==='cash'?`<div style="align-items:center"><label for="ndisc">Discount (Rs)</label><input class="in" id="ndisc" inputmode="numeric" style="width:120px;height:44px;text-align:right" value="${esc(n.disc)}" placeholder="0"></div>`:(disc?`<div><span>Lab discount${p?' ('+shareOf(p)+'%, not shown to lab)':''}</span><span>- ${rs(disc)}</span></div>`:'')}
   <div class="net"><span>${n.type==='cash'?'Collect in cash':'Add to lab account'}</span><span class="${n.type==='cash'?'c-cash':'c-cred'}">${rs(net)}</span></div>
   ${n.type==='cash'?`<div style="align-items:center"><label for="nrecv">Cash given by patient</label><input class="in" id="nrecv" inputmode="numeric" style="width:120px;height:44px;text-align:right" value="${esc(n.recv)}" placeholder="${net}"></div><div id="nchange" style="color:var(--mute)">${changeTxt(net)}</div>`:''}</div>`;
  $('#ncsave').innerHTML=ic('check')+(n.type==='cash'?'Save & give receipt':'Save to lab account');
@@ -613,7 +619,7 @@ function lab(){
  const cs=S.cases.filter(c=>c.partyId===p.id).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
  const tab=U.ptab;
  return `<a class="back" href="#labs">${ic('back',18)}Labs</a>
- <div class="phead"><span class="av">${esc(initials(p.name))}</span><div style="flex:1"><div class="title" style="font-size:21px">${esc(p.name)}</div><p class="sub">${esc(p.area||'')} · ${p.share}% share · billed ${p.cycle} · ${p.terms} days to pay</p>${p.contact||p.phone||p.email?`<p class="sub" style="margin-top:2px">${[p.contact,p.phone,p.email].filter(Boolean).map(esc).join(' · ')}</p>`:''}</div><button class="iconbtn" style="background:#fff;box-shadow:var(--sh)" data-a="editlab" data-id="${p.id}" aria-label="Edit lab">${ic('edit')}</button></div>
+ <div class="phead"><span class="av">${esc(initials(p.name))}</span><div style="flex:1"><div class="title" style="font-size:21px">${esc(p.name)}</div><p class="sub">${esc(p.area||'')} · ${shareOf(p)?shareOf(p)+'% discount':'no discount'} · billed ${p.cycle} · ${p.terms} days to pay</p>${p.contact||p.phone||p.email?`<p class="sub" style="margin-top:2px">${[p.contact,p.phone,p.email].filter(Boolean).map(esc).join(' · ')}</p>`:''}</div><button class="iconbtn" style="background:#fff;box-shadow:var(--sh)" data-a="editlab" data-id="${p.id}" aria-label="Edit lab">${ic('edit')}</button></div>
  <div class="hero" style="margin-top:14px;background:linear-gradient(135deg,#9A3412,#C2410C 60%,#EA580C)"><small>Balance to receive</small><div class="big">${rs(o.outstanding)}</div>
   <div class="row"><span class="pill">Not billed ${rs(o.unbilled)}</span><span class="pill">On bills ${rs(o.billedDue)}</span>${o.overdue?`<span class="pill">${ic('alert',15)} Overdue ${rs(o.overdue)}</span>`:''}</div></div>
  <div class="btns3" style="margin-top:12px"><button class="btn" data-a="pay" data-id="${p.id}">${ic('recv')}Receive</button><button class="btn soft" data-a="genbill" data-id="${p.id}">${ic('bill')}Make bill</button><button class="btn wa" data-a="stmt" data-id="${p.id}">${ic('bill')}Statement</button></div>
@@ -629,25 +635,26 @@ function stmtText(p){
  return `*${S.settings.name}*\nAccount statement for ${p.name} · ${fdy(today())}\n\n${open.map(b=>`Bill #${b.no} (${fd(b.from)} to ${fd(b.to)}): ${rs(C.B[b.id].bal)} due ${fd(b.due)}${C.B[b.id].st==='overdue'?' (overdue)':''}`).join('\n')||'No open bills.'}\nCases not yet billed: ${rs(o.unbilled)}\n\n*Total balance: ${rs(o.outstanding)}*\nThank you.`;
 }
 function labForm(p){
- p=p||{name:'',area:'',phone:'',contact:'',email:'',cycle:'weekly',share:25,terms:3};
+ p=p||{name:'',area:'',phone:'',contact:'',email:'',cycle:'weekly',share:25,shareOn:true,terms:3};
  openSheet(p.id?'Edit lab':'Add a lab',`<div class="field"><label for="lname">Lab name</label><input class="in" id="lname" value="${esc(p.name)}" placeholder="e.g. Alpha Diagnostics"></div>
  <div class="field"><label for="larea">Area</label><input class="in" id="larea" value="${esc(p.area)}" placeholder="e.g. Model Town"></div>
  <div class="field"><label for="lcontact">Contact person</label><input class="in" id="lcontact" value="${esc(p.contact||'')}" placeholder="e.g. Dr. Kamran"></div>
  <div class="row2"><div class="field"><label for="lphone">Phone / WhatsApp</label><input class="in" id="lphone" inputmode="tel" value="${esc(p.phone)}" placeholder="03xx xxxxxxx"></div><div class="field"><label for="lemail">Email</label><input class="in" id="lemail" type="email" value="${esc(p.email||'')}" placeholder="name@lab.com"></div></div>
  <div class="field"><span class="lbl">Bill them</span><div class="toggle" id="lcycle"><button data-a="tog" data-v="weekly" class="${p.cycle==='weekly'?'on':''}">Every week</button><button data-a="tog" data-v="monthly" class="${p.cycle==='monthly'?'on':''}">Every month</button></div></div>
- <div class="row2"><div class="field"><label for="lshare">Lab share %</label><input class="in" id="lshare" inputmode="numeric" value="${p.share}"></div><div class="field"><label for="lterms">Days to pay</label><input class="in" id="lterms" inputmode="numeric" value="${p.terms}"></div></div>
- <p class="sub" style="margin:-4px 2px 14px">Lab share is the discount this lab gets on test prices.</p>
+ <div class="field"><span class="lbl">Discount for this lab</span><div class="toggle" id="lshon"><button data-a="tog" data-v="on" class="${p.shareOn!==false?'on':''}">On</button><button data-a="tog" data-v="off" class="${p.shareOn===false?'on':''}">Off, full rate</button></div></div>
+ <div class="row2"><div class="field"><label for="lshare">Discount %</label><input class="in" id="lshare" inputmode="numeric" value="${p.share}"></div><div class="field"><label for="lterms">Days to pay</label><input class="in" id="lterms" inputmode="numeric" value="${p.terms}"></div></div>
+ <p class="sub" style="margin:-4px 2px 14px">The lab pays the test rate minus this discount. The % stays inside the app: slips, bills and statements show only the test rate and the amount payable. Changes apply to new cases.</p>
  <button class="btn" data-a="savelab" data-id="${p.id||''}">${ic('check')}${p.id?'Save changes':'Add lab'}</button>
  ${p.id&&!S.cases.some(c=>c.partyId===p.id)?`<button class="btn red sm" style="margin-top:10px" data-a="dellab" data-id="${p.id}">${ic('trash')}Delete lab</button>`:''}`);
 }
 
 /* ---------- party statement ---------- */
-const SP={preset:'month',from:'',to:''};
+const SP={preset:'all',from:'',to:''};
 function stmtRange(v){
  const t=today();
  if(v==='lastmonth'){const m=monthStart(addDays(monthStart(t),-1));return[m,monthEnd(m)]}
  if(v==='3months'){const d=parse(monthStart(t));d.setMonth(d.getMonth()-2);return[ymd(d),t]}
- if(v==='all'){const ds=S.cases.map(c=>c.date).concat(S.payments.map(y=>y.date)).sort();return[ds[0]||t,t]}
+ if(v==='all'){const ds=S.cases.map(c=>c.date).concat(S.payments.map(y=>y.date)).sort();return[ds[0]||t,t>ds[ds.length-1]?t:ds[ds.length-1]]}
  return[monthStart(t),t];
 }
 function stmtData(pid,from,to){
@@ -659,21 +666,24 @@ function stmtData(pid,from,to){
  const pays=ys.filter(y=>y.date>=from&&y.date<=to).sort((a,b)=>a.date.localeCompare(b.date));
  const gross=sumBy(pc,c=>c.gross),disc=sumBy(pc,c=>c.disc),billed=sumBy(pc,c=>c.net),received=sumBy(pays,y=>y.amount);
  const bills=S.bills.filter(b=>b.partyId===pid&&((b.issued>=from&&b.issued<=to)||C.B[b.id].bal>0)).sort((a,b)=>a.issued.localeCompare(b.issued)||a.no-b.no);
- return{from,to,opening,days,cases:pc,pays,gross,disc,billed,received,closing:opening+billed-received,bills,unbilled:sumBy(cs.filter(c=>!c.billId&&c.date<=to),c=>c.net)};
+ const led=[];pc.forEach(c=>led.push({date:c.date,k:c.time,type:'Credit given',note:'#'+c.no+' '+c.patient.name+': '+c.tests.map(t=>t.name).join(', '),rate:c.gross,given:c.net,rec:0}));
+ pays.forEach(y=>led.push({date:y.date,k:y.time||'99',type:'Payment received',note:y.method+(y.note?' · '+y.note:''),rate:0,given:0,rec:y.amount}));
+ led.sort((a,b)=>(a.date+a.k).localeCompare(b.date+b.k));let run=opening;led.forEach(r=>{run+=r.given-r.rec;r.bal=run});
+ return{led,from,to,opening,days,cases:pc,pays,gross,disc,billed,received,closing:opening+billed-received,bills,unbilled:sumBy(cs.filter(c=>!c.billId&&c.date<=to),c=>c.net)};
 }
+function dmy(s){const[y,m,d]=s.split('-');return d+'/'+m+'/'+y}
+function ampm(t){return t?t12(t):''}
 function stmtDoc(pid,from,to){
- const p=party(pid),s=S.settings,d=stmtData(pid,from,to);
- return `<div class="doc stmt"><div class="dh"><div><b>${esc(s.name)}</b><span>${esc(s.address)}</span><span>${esc([s.phone,s.email].filter(Boolean).join(' · '))}</span></div><div style="text-align:right"><b>Account statement</b><span>${fd(from)} to ${fdy(to)}</span><span>Issued ${fdy(today())}</span></div></div>
- <div class="pp"><div><small>From</small><b>${esc(s.ownerName||s.name)}</b><span>${esc(s.name)}</span><span>${esc(s.ownerPhone||s.phone||'')}</span></div><div><small>To</small><b>${esc(p.name)}</b>${p.contact?`<span>${esc(p.contact)}</span>`:''}<span>${esc(p.phone||'Phone not added')}</span><span>${esc(p.email||'Email not added')}</span></div></div>
- <div class="sumgrid"><div><small>Opening balance</small><b>${rs(d.opening)}</b></div><div><small>Billed · ${d.cases.length} patients</small><b class="c-cred">${rs(d.billed)}</b></div><div><small>Received · ${d.pays.length} payments</small><b class="c-cash">${rs(d.received)}</b></div><div class="pend"><small>Balance pending</small><b>${rs(d.closing)}</b></div></div>
- <h4>Patients and tests, date by date</h4>
- ${d.days.length?`<table><thead><tr><th>Case / patient / tests</th><th class="n">Price</th><th class="n">Billed</th></tr></thead><tbody>${d.days.map(x=>`<tr class="day"><td>${fdy(x.date)} · ${x.cases.length} patient${x.cases.length>1?'s':''}</td><td class="n">${rs(x.gross)}</td><td class="n">${rs(x.net)}</td></tr>${x.cases.map(c=>`<tr><td>#${c.no} ${esc(c.patient.name)}<br><span style="color:var(--mute);font-size:12px">${esc(c.tests.map(t=>t.name).join(', '))}</span></td><td class="n">${rs(c.gross)}</td><td class="n">${rs(c.net)}</td></tr>`).join('')}`).join('')}
- <tr class="tot"><td>Total · ${d.cases.length} patients on ${d.days.length} days</td><td class="n">${rs(d.gross)}</td><td class="n">${rs(d.billed)}</td></tr></tbody></table><p class="sub" style="margin:6px 0 0">Price is the full test price. Billed is after the ${p.share}% lab share (${rs(d.disc)} in total).</p>`:'<p class="sub">No patients in these dates.</p>'}
- <h4>Payments received</h4>
- ${d.pays.length?`<table><thead><tr><th>Date</th><th>Paid by</th><th class="n">Amount</th></tr></thead><tbody>${d.pays.map(y=>`<tr><td>${fdy(y.date)}</td><td>${esc(y.method)}${y.note?` · ${esc(y.note)}`:''}</td><td class="n c-cash">${rs(y.amount)}</td></tr>`).join('')}<tr class="tot"><td colspan="2">Total received</td><td class="n">${rs(d.received)}</td></tr></tbody></table>`:'<p class="sub">No payments in these dates.</p>'}
- ${d.bills.length?`<h4>Bills</h4><table><thead><tr><th>Bill</th><th class="n">Amount</th><th class="n">Balance</th></tr></thead><tbody>${d.bills.map(b=>{const x=C.B[b.id],[l,cl]=ST[x.st];return `<tr><td>#${b.no} · ${fd(b.from)} to ${fd(b.to)}<br><span class="badge ${cl}">${l}</span> <span style="color:var(--mute);font-size:12px">due ${fd(b.due)}</span></td><td class="n">${rs(b.amount)}</td><td class="n">${rs(x.bal)}</td></tr>`}).join('')}</tbody></table>`:''}
- <div class="calc"><div><span>Opening balance on ${fd(from)}</span><span>${rs(d.opening)}</span></div><div><span>+ Billed in this period</span><span>${rs(d.billed)}</span></div><div><span>- Received in this period</span><span>${rs(d.received)}</span></div><div class="net"><span>Balance pending on ${fd(to)}</span><span class="c-red">${rs(d.closing)}</span></div>${d.unbilled>0?`<div style="color:var(--mute);font-size:12.5px"><span>Of this, cases not yet on a bill</span><span>${rs(d.unbilled)}</span></div>`:''}</div>
- <div class="foot">Please check this statement and contact us within 7 days if anything is different. ${esc(s.footer)}</div></div>`;
+ const p=party(pid),s=S.settings,d=stmtData(pid,from,to),now=new Date();
+ const rows=d.led.slice().reverse();
+ return `<div class="doc stmt vc"><div class="vh"><b>${esc(s.name)}</b><span>${esc(s.address)}</span><span>Mobile no.: ${esc(s.ownerPhone||'-')} · Email: ${esc(s.email||'-')}</span><span>Phone: ${esc(s.phone||'-')}${s.ownerName?` · Owner: ${esc(s.ownerName)}`:''}</span></div>
+ <div class="vt"><b>Party Statement Report</b><span>Party : ${esc(p.name)}</span>${p.phone||p.email?`<span>${esc([p.phone?'Phone: '+p.phone:'',p.email?'Email: '+p.email:''].filter(Boolean).join(' · '))}</span>`:''}<span>Generated on : ${dmy(today())} ${ampm(nowTime())}</span>${SP.preset!=='all'?`<span>Period : ${dmy(from)} to ${dmy(to)}</span>`:''}</div>
+ <div class="vr"><b>Rs ${Math.round(d.closing).toLocaleString('en-US')}</b><span>To Receive</span></div>
+ <table class="vtab"><thead><tr><th>#</th><th>Date · Type · Note</th><th class="n">Given</th><th class="n">Received</th><th class="n">Balance Due</th></tr></thead><tbody>
+ ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${dmy(r.date)}${r.k!=='99'?' '+ampm(r.k):''}<br><b class="${r.rec?'c-cash':'c-cred'}">${r.rec?'Payment Received':'Credit Given'}</b><br><span class="nt">${esc(r.note.replace(/^#\d+ /,''))}${r.rate?` · Rate Rs ${r.rate.toLocaleString('en-US')}`:''}</span></td><td class="n">${r.given?'Rs '+r.given.toLocaleString('en-US'):''}</td><td class="n">${r.rec?'Rs '+r.rec.toLocaleString('en-US'):''}</td><td class="n"><b>Rs ${r.bal.toLocaleString('en-US')}</b></td></tr>`).join('')}
+ ${d.opening||!rows.length?`<tr><td>${rows.length+1}</td><td>${dmy(from)}<br><b>Opening Balance</b></td><td></td><td></td><td class="n"><b>Rs ${d.opening.toLocaleString('en-US')}</b></td></tr>`:''}
+ <tr class="tot"><td></td><td>Total</td><td class="n">Rs ${d.billed.toLocaleString('en-US')}</td><td class="n">Rs ${d.received.toLocaleString('en-US')}</td><td></td></tr></tbody></table>
+ <p class="sub" style="margin:8px 0 0">Rate is the full test rate. Given is the amount payable by ${esc(p.name)}.</p></div>`;
 }
 function stmt(){
  const p=party(U.id);if(!p)return labs();
@@ -682,7 +692,7 @@ function stmt(){
  const d=stmtData(p.id,SP.from,SP.to);
  return `<a class="back" href="#lab" data-a="lab" data-id="${p.id}">${ic('back',18)}${esc(p.name)}</a>
  <div class="title">Statement</div><p class="sub" style="margin-bottom:12px">Patients, tests, payments and balance for ${esc(p.name)}. Download it as a PDF to send.</p>
- <div class="chips">${pr('month','This month')}${pr('lastmonth','Last month')}${pr('3months','Last 3 months')}${pr('all','All time')}</div>
+ <div class="chips">${pr('all','All time')}${pr('month','This month')}${pr('lastmonth','Last month')}${pr('3months','Last 3 months')}</div>
  <div class="row2" style="margin-bottom:12px"><div class="field" style="margin:0"><label for="sfrom">From</label><input class="in" type="date" id="sfrom" value="${SP.from}"></div><div class="field" style="margin:0"><label for="sto">To</label><input class="in" type="date" id="sto" value="${SP.to}"></div></div>
  <div class="btns" style="margin-bottom:12px"><button class="btn" data-a="pdf" data-v="download">${ic('recv')}Download PDF</button><button class="btn wa" data-a="pdf" data-v="share">${ic('wa')}Share PDF</button></div>
  ${stmtDoc(p.id,SP.from,SP.to)}
@@ -704,54 +714,41 @@ async function loadPdf(){
 }
 function buildPDF(pid,from,to){
  const p=party(pid),s=S.settings,d=stmtData(pid,from,to),{jsPDF}=window.jspdf;
- const doc=new jsPDF({unit:'mm',format:'a4'}),W=210,M=14,TEAL=[11,94,79],INKC=[15,31,27],MUT=[95,116,112],RED=[220,38,38];
- const R=n=>rs(n);
- doc.setFillColor(...TEAL);doc.rect(0,0,W,32,'F');
- doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(s.name||'',M,13);
- doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text([s.address||'',[s.phone?'Phone: '+s.phone:'',s.email?'Email: '+s.email:''].filter(Boolean).join('    ')].filter(Boolean),M,19.5);
- doc.setFont('helvetica','bold');doc.setFontSize(12.5);doc.text('ACCOUNT STATEMENT',W-M,13,{align:'right'});
- doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(['Period: '+fdy(from)+' to '+fdy(to),'Issued: '+fdy(today())],W-M,19.5,{align:'right'});
- // from / to boxes
- const box=(x,label,lines)=>{doc.setDrawColor(227,233,231);doc.setFillColor(247,250,249);doc.roundedRect(x,38,88,30,2.5,2.5,'FD');doc.setTextColor(...MUT);doc.setFontSize(8);doc.setFont('helvetica','bold');doc.text(label,x+4,44);doc.setTextColor(...INKC);doc.setFontSize(11);doc.text(lines[0]||'',x+4,50.5);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(lines.slice(1).filter(Boolean),x+4,55.5)};
- box(M,'FROM',[s.ownerName||s.name,s.name,'Phone / WhatsApp: '+(s.ownerPhone||s.phone||'-')]);
- box(W-M-88,'TO',[p.name,p.contact?'Contact: '+p.contact:'','Phone: '+(p.phone||'-'),'Email: '+(p.email||'-')]);
- // summary tiles
- const tiles=[['Opening balance',R(d.opening),INKC],['Billed ('+d.cases.length+' patients)',R(d.billed),[194,65,12]],['Received ('+d.pays.length+' payments)',R(d.received),[21,128,61]],['Balance pending',R(d.closing),RED]];
- const tw=(W-2*M-9)/4;tiles.forEach((t,i)=>{const x=M+i*(tw+3);doc.setDrawColor(227,233,231);doc.setFillColor(i===3?253:255,i===3?236:255,i===3?236:255);doc.roundedRect(x,73,tw,18,2,2,'FD');doc.setTextColor(...MUT);doc.setFont('helvetica','normal');doc.setFontSize(7.8);doc.text(t[0],x+3,78.5);doc.setTextColor(...t[2]);doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.text(t[1],x+3,86.5)});
- let y=99;
- const h2=(t)=>{if(y>270){doc.addPage();y=18}doc.setTextColor(...TEAL);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(t,M,y);y+=2.5};
- const base={theme:'grid',margin:{left:M,right:M,top:16,bottom:18},styles:{font:'helvetica',fontSize:8.6,cellPadding:1.8,textColor:INKC,lineColor:[227,233,231],lineWidth:0.2},headStyles:{fillColor:TEAL,textColor:255,fontStyle:'bold'}};
- h2('1. Patients and tests, date by date');
- const body=[];
- d.days.forEach(x=>{body.push([{content:fdy(x.date)+'   '+x.cases.length+' patient'+(x.cases.length>1?'s':''),colSpan:4,styles:{fontStyle:'bold',fillColor:[226,243,238]}},{content:R(x.gross),styles:{fontStyle:'bold',fillColor:[226,243,238],halign:'right'}},{content:R(x.disc),styles:{fontStyle:'bold',fillColor:[226,243,238],halign:'right'}},{content:R(x.net),styles:{fontStyle:'bold',fillColor:[226,243,238],halign:'right'}}]);
-  x.cases.forEach(c=>body.push([fd(c.date),'#'+c.no,c.patient.name,c.tests.map(t=>t.name).join(', '),R(c.gross),R(c.disc),R(c.net)]))});
- if(!body.length)body.push([{content:'No patients in these dates.',colSpan:7}]);
- doc.autoTable(Object.assign({},base,{startY:y,head:[['Date','Case','Patient','Investigations','Price','Lab share','Billed']],body,
-  foot:[[{content:'Total: '+d.cases.length+' patients on '+d.days.length+' days',colSpan:4},R(d.gross),R(d.disc),R(d.billed)]],
-  footStyles:{fillColor:[15,31,27],textColor:255,fontStyle:'bold',halign:'right'},showFoot:'lastPage',
-  columnStyles:{0:{cellWidth:15},1:{cellWidth:13},2:{cellWidth:32},3:{cellWidth:'auto'},4:{halign:'right',cellWidth:21},5:{halign:'right',cellWidth:20},6:{halign:'right',cellWidth:22}},
-  didParseCell:c=>{if(c.section==='foot'&&c.column.index===0)c.cell.styles.halign='left'}}));
- y=doc.lastAutoTable.finalY+9;
- h2('2. Payments received');
- doc.autoTable(Object.assign({},base,{startY:y,head:[['Date','Paid by','Note','Amount']],body:d.pays.length?d.pays.map(p2=>[fdy(p2.date),p2.method,p2.note||'',R(p2.amount)]):[[{content:'No payments in these dates.',colSpan:4}]],
-  foot:[[{content:'Total received',colSpan:3},R(d.received)]],footStyles:{fillColor:[21,128,61],textColor:255,fontStyle:'bold',halign:'right'},showFoot:'lastPage',
-  columnStyles:{0:{cellWidth:30},1:{cellWidth:35},3:{halign:'right',cellWidth:30}},didParseCell:c=>{if(c.section==='foot'&&c.column.index===0)c.cell.styles.halign='left'}}));
- y=doc.lastAutoTable.finalY+9;
- if(d.bills.length){h2('3. Bills');
-  doc.autoTable(Object.assign({},base,{startY:y,head:[['Bill','Period','Due date','Amount','Paid','Balance','Status']],body:d.bills.map(b=>{const x=C.B[b.id];return['#'+b.no,fd(b.from)+' to '+fd(b.to),fdy(b.due),R(b.amount),R(x.paid),R(x.bal),ST[x.st][0]]}),
-   columnStyles:{3:{halign:'right'},4:{halign:'right'},5:{halign:'right'}},didParseCell:c=>{if(c.section==='body'&&c.column.index===6){const t=c.cell.raw;c.cell.styles.fontStyle='bold';c.cell.styles.textColor=t==='Overdue'?RED:t==='Paid'?[21,128,61]:INKC}}}));
-  y=doc.lastAutoTable.finalY+9}
- if(y>238){doc.addPage();y=20}
- doc.setDrawColor(227,233,231);doc.setFillColor(247,250,249);doc.roundedRect(W-M-96,y,96,d.unbilled>0?40:34,2.5,2.5,'FD');
- const row=(l,v,yy,bold,col)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(bold?11:9.5);doc.setTextColor(...(col||INKC));doc.text(l,W-M-92,yy);doc.text(v,W-M-4,yy,{align:'right'})};
- row('Opening balance on '+fd(from),R(d.opening),y+7);row('+ Billed in this period',R(d.billed),y+13);row('- Received in this period',R(d.received),y+19);
- doc.setDrawColor(...MUT);doc.line(W-M-92,y+22.5,W-M-4,y+22.5);row('Balance pending on '+fd(to),R(d.closing),y+29.5,true,RED);
- if(d.unbilled>0)row('Of this, cases not yet on a bill',R(d.unbilled),y+36,false,MUT);
- doc.setTextColor(...MUT);doc.setFont('helvetica','normal');doc.setFontSize(8.5);
- doc.text(doc.splitTextToSize('Please check this statement and contact us within 7 days if anything is different. '+(s.footer||''),78),M,y+6);
- doc.setDrawColor(...MUT);doc.line(M,y+30,M+60,y+30);doc.text('Authorised signature',M,y+34.5);
- const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(7.8);doc.setTextColor(...MUT);doc.text(s.name+'  |  Statement for '+p.name+'  |  '+fd(from)+' to '+fdy(to),M,289);doc.text('Page '+i+' of '+n,W-M,289,{align:'right'})}
- const fname=('Statement-'+p.name+'-'+from+'-to-'+to).replace(/[^A-Za-z0-9-]+/g,'-')+'.pdf';
+ const doc=new jsPDF({unit:'mm',format:'a4'}),W=210,M=10,INKC=[20,20,20],MUT=[90,90,90],GRN=[21,128,61],TEAL=[11,94,79];
+ const N=n=>'Rs '+Math.round(n).toLocaleString('en-US');
+ // logo block left
+ doc.setFillColor(...TEAL);doc.roundedRect(M,8,22,22,3,3,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(13);
+ doc.text(initials(s.name||'CC'),M+11,21.5,{align:'center'});
+ doc.setTextColor(...INKC);doc.setFontSize(13);doc.text((s.name||'').toUpperCase(),W-M,12,{align:'right'});
+ doc.setFont('helvetica','normal');doc.setFontSize(8.3);
+ const hl=[s.address||'','Mobile no.: '+(s.ownerPhone||'-')+'  Email: '+(s.email||'-')+'  Phone: '+(s.phone||'-'),s.ownerName?'Owner: '+s.ownerName:''].filter(Boolean);
+ doc.text(hl,W-M,17,{align:'right',lineHeightFactor:1.3});
+ doc.setDrawColor(60,60,60);doc.setLineWidth(0.4);doc.line(M,33,W-M,33);
+ let y=41;doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text('Party Statement Report',W/2,y,{align:'center'});
+ const tw=doc.getTextWidth('Party Statement Report');doc.setLineWidth(0.3);doc.line(W/2-tw/2,y+0.9,W/2+tw/2,y+0.9);
+ doc.setFontSize(8.5);y+=6;doc.text('Party : '+p.name.toUpperCase(),W/2,y,{align:'center'});
+ const pl=[p.phone?'Phone : '+p.phone:'',p.email?'Email : '+p.email:''].filter(Boolean).join('    ');
+ if(pl){y+=4.6;doc.text(pl,W/2,y,{align:'center'})}
+ y+=4.6;doc.text('Generated on : '+dmy(today())+' '+ampm(nowTime()),W/2,y,{align:'center'});
+ if(SP.preset!=='all'){y+=4.6;doc.text('Period : '+dmy(from)+' to '+dmy(to),W/2,y,{align:'center'})}
+ y+=9;doc.setDrawColor(40,40,40);doc.setLineWidth(0.35);doc.roundedRect(M,y,60,15,2.5,2.5,'S');
+ doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text(N(d.closing),M+4,y+6.3);doc.setFontSize(8.8);doc.text('To Receive',M+4,y+11.5);
+ y+=23;
+ const rows=d.led.slice().reverse();
+ const body=rows.map((r,i)=>[String(i+1),dmy(r.date)+(r.k!=='99'?' '+ampm(r.k):''),r.rec?'Payment Received':'Credit Given',r.note.replace(/^#\d+ /,'').replace(': ',' ')+(r.rate?'  (Rate '+N(r.rate)+')':''),r.given?N(r.given):'',r.rec?N(r.rec):'',N(r.bal)]);
+ if(d.opening||!rows.length)body.push([String(rows.length+1),dmy(from),'Opening Balance','','','',N(d.opening)]);
+ doc.autoTable({startY:y,theme:'plain',margin:{left:M,right:M,top:14,bottom:16},
+  head:[['','Date','Transaction Type','Note','Given','Received','Balance Due']],body,
+  foot:[['','','',{content:'Total',styles:{halign:'right'}},N(d.billed),N(d.received),'']],showFoot:'lastPage',
+  styles:{font:'helvetica',fontSize:7.4,cellPadding:{top:1.9,bottom:1.9,left:1.4,right:1.4},textColor:INKC,valign:'top'},
+  headStyles:{textColor:[70,70,70],fontStyle:'normal',fontSize:7.2},footStyles:{fontStyle:'bold',textColor:INKC,halign:'right',fillColor:[225,225,225]},
+  columnStyles:{0:{cellWidth:6},1:{cellWidth:29},2:{cellWidth:25},3:{cellWidth:'auto'},4:{halign:'right',cellWidth:20},5:{halign:'right',cellWidth:20},6:{halign:'right',cellWidth:22}},
+  didParseCell:c=>{if(c.section==='head'&&c.column.index>=4)c.cell.styles.halign='right';if(c.section==='body'&&c.column.index===5)c.cell.styles.textColor=GRN},
+  willDrawCell:c=>{if(c.section==='head'){doc.setDrawColor(60,60,60);doc.setLineWidth(0.3);doc.line(c.cell.x,c.cell.y+c.cell.height,c.cell.x+c.cell.width,c.cell.y+c.cell.height)}}});
+ let fy=doc.lastAutoTable.finalY+7;if(fy>280){doc.addPage();fy=20}
+ doc.setFont('helvetica','normal');doc.setFontSize(7.6);doc.setTextColor(...MUT);doc.text('Rate is the full test rate. Given is the amount payable by '+p.name+'.',M,fy);
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(...MUT);doc.text((s.name||'')+'  |  Party Statement Report  |  '+p.name,M,289);doc.text('Page '+i+' of '+n,W-M,289,{align:'right'})}
+ const fname=('Party-Statement-'+p.name+'-'+today()).replace(/[^A-Za-z0-9-]+/g,'-')+'.pdf';
  return{doc,fname,d};
 }
 async function stmtPDF(pid,from,to,mode){
@@ -788,8 +785,8 @@ function billDoc(b){
  const cs=b.caseIds.map(caseBy).filter(Boolean);
  return `<div class="doc"><div class="dh"><div><b>${esc(s.name)}</b><span>${esc(s.address)}</span><span>${esc(s.phone)}</span></div><div style="text-align:right"><b>Bill #${b.no}</b><span>Issued ${fdy(b.issued)}</span><span class="badge ${cl}" style="margin-top:4px">${l}</span></div></div>
  <div class="kv"><span>Bill to</span><b>${esc(p?p.name:'')}</b><span>Period</span><b>${fd(b.from)} to ${fdy(b.to)}</b><span>Due date</span><b class="${x.st==='overdue'?'c-red':''}">${fdy(b.due)}</b></div>
- <table><thead><tr><th>Date</th><th>Case / patient</th><th class="n">Amount</th></tr></thead><tbody>${cs.map(c=>`<tr><td>${fd(c.date)}</td><td>#${c.no} ${esc(c.patient.name)}<br><span style="color:var(--mute);font-size:12px">${esc(c.tests.map(t=>t.name.split(' (')[0]).join(', '))}</span></td><td class="n">${rs(c.net)}</td></tr>`).join('')}</tbody></table>
- <div class="totals" style="margin-top:10px"><div><span>${cs.length} cases · tests total</span><span>${rs(sumBy(cs,c=>c.gross))}</span></div><div><span>Lab share</span><span>- ${rs(sumBy(cs,c=>c.disc))}</span></div><div style="font-weight:700"><span>Bill amount</span><span>${rs(b.amount)}</span></div><div class="c-cash"><span>Paid</span><span>- ${rs(x.paid)}</span></div><div class="net"><span>Balance</span><span class="${x.bal>0?'c-red':'c-cash'}">${rs(x.bal)}</span></div></div>
+ <table><thead><tr><th>Date</th><th>Case / patient</th><th class="n">Rate</th><th class="n">Payable</th></tr></thead><tbody>${cs.map(c=>`<tr><td>${fd(c.date)}</td><td>#${c.no} ${esc(c.patient.name)}<br><span style="color:var(--mute);font-size:12px">${esc(c.tests.map(t=>t.name.split(' (')[0]).join(', '))}</span></td><td class="n">${rs(c.gross)}</td><td class="n">${rs(c.net)}</td></tr>`).join('')}</tbody></table>
+ <div class="totals" style="margin-top:10px"><div><span>${cs.length} cases · total test rate</span><span>${rs(sumBy(cs,c=>c.gross))}</span></div><div style="font-weight:700"><span>Payable (bill amount)</span><span>${rs(b.amount)}</span></div><div class="c-cash"><span>Paid</span><span>- ${rs(x.paid)}</span></div><div class="net"><span>Balance</span><span class="${x.bal>0?'c-red':'c-cash'}">${rs(x.bal)}</span></div></div>
  <div class="foot">Please pay by ${fdy(b.due)}. ${esc(s.footer)}</div></div>`;
 }
 function billText(b){
@@ -865,7 +862,7 @@ function payInfo(fill){
 function paySave(){
  const p=party(PY.pid),a=Math.round(Number($('#yamt').value)||0),d=$('#ydate').value||today();
  if(!p)return toast('Choose the lab');if(a<=0)return toast('Enter the amount received');
- const y={id:'y'+uid(),partyId:p.id,date:d,amount:a,method:PY.method,note:$('#ynote').value.trim()};
+ const y={id:'y'+uid(),partyId:p.id,date:d,time:d===today()?nowTime():'',amount:a,method:PY.method,note:$('#ynote').value.trim()};
  S.payments.push(y);save();C=calc();
  const bal=C.P[p.id].outstanding;
  const txt=`*${S.settings.name}*\nPayment received from ${p.name}\nAmount: ${rs(a)} (${y.method})\nDate: ${fdy(d)}\nRemaining balance: ${rs(bal)}\nThank you.`;
@@ -904,7 +901,7 @@ document.addEventListener('click',e=>{
  const a=el.dataset.a,id=el.dataset.id,v=el.dataset.v;
  const A={
   close:closeSheet,
-  stmt:()=>{e.preventDefault();closeSheet();SP.preset='month';[SP.from,SP.to]=stmtRange('month');go('stmt',id)},
+  stmt:()=>{e.preventDefault();closeSheet();SP.preset='all';[SP.from,SP.to]=stmtRange('all');go('stmt',id)},
   spre:()=>{SP.preset=v;[SP.from,SP.to]=stmtRange(v);render(false)},
   pdf:()=>stmtPDF(U.id,SP.from,SP.to,v),
   printstmt:()=>printDoc(stmtDoc(U.id,SP.from,SP.to)),
@@ -933,7 +930,7 @@ document.addEventListener('click',e=>{
    const name=$('#lname').value.trim();if(!name)return toast('Enter the lab name');
    const cyc=$('#lcycle .on').dataset.v,share=Math.min(90,Math.max(0,Number($('#lshare').value)||0)),terms=Math.max(0,Number($('#lterms').value)||0);
    let p=id?party(id):null;
-   const extra={contact:$('#lcontact').value.trim(),email:$('#lemail').value.trim()};
+   const extra={contact:$('#lcontact').value.trim(),email:$('#lemail').value.trim(),shareOn:$('#lshon .on').dataset.v==='on'};
    if(p)Object.assign(p,{name,area:$('#larea').value.trim(),phone:$('#lphone').value.trim(),cycle:cyc,share,terms},extra);
    else{p=Object.assign({id:'p'+uid(),name,area:$('#larea').value.trim(),phone:$('#lphone').value.trim(),cycle:cyc,share,terms},extra);S.parties.push(p)}
    save();closeSheet();toast(id?'Lab updated':'Lab added');
