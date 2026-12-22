@@ -149,6 +149,14 @@ select.in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns=
 .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .btns3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .btns3 .btn{flex-direction:column;height:auto;padding:12px 6px;gap:4px;font-size:12.5px}
+.psr{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}.psr .search{flex:1;margin:0}
+.psort{flex:none;display:flex;align-items:center;gap:6px;background:#fff;border-radius:14px;padding:0 12px;box-shadow:var(--sh);font-size:12.5px;font-weight:700;color:var(--pri2);min-height:46px}
+.prow{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding-right:12px}
+.prow:last-child{border-bottom:0}.prow .item{border:0;flex:1;min-width:0;padding-right:4px}
+.prow .mid{min-width:0}.prow .mid b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.prow .av.z{background:#EEF2F1;color:var(--mute)}.prow .zero{color:#9AA8A5}
+.bellb{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none;background:var(--priS);color:var(--pri)}
+.bellb.off{background:#EEF2F1;color:#B8C3C0;pointer-events:none}
 .sticky{position:sticky;bottom:calc(76px + var(--safeB));z-index:5;margin-top:16px}
 @media(min-width:900px){.sticky{bottom:16px}}
 .testrow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
@@ -278,6 +286,7 @@ const IC={
  print:'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',
  wa:'M21 11.5a8.4 8.4 0 0 1-12.5 7.4L3 20.5l1.6-5.3A8.5 8.5 0 1 1 21 11.5z',
  trash:'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6',edit:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+ bell:'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',sort:'M3 6h18M6 12h12M10 18h4',
  alert:'M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
  search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',lab:'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
  cal:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',flask:'M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3'
@@ -349,14 +358,19 @@ function seed(){
  return{v:1,settings:{name:'City Collection Centre',address:'Main Bazar, Your City',phone:'0300-0000000',email:'info@citycollection.example',ownerName:'Centre Owner',ownerPhone:'0300-0000100',footer:'Thank you. Reports on WhatsApp the same evening.'},tests,parties,cases,bills,payments,seq:{c:1001+cases.length,b:101+bills.length}};
 }
 const SAMPLE_CONTACT={p1:['Dr. Kamran','0300-0000101','accounts@alphadiagnostics.example'],p2:['Mr. Faisal','0300-0000102','billing@crescentlab.example'],p3:['Ms. Hira','0300-0000103','accounts@novahealth.example'],p4:['Dr. Adeel','0300-0000104','office@sunriselab.example'],p5:['Mr. Shahid','0300-0000105','accounts@bluebell.example']};
+const SAMPLE_SPECIAL={p3:{t9:2000,t8:1500},p2:{t0:350}};
 function migrate(){
  S.parties.forEach(p=>{if(p.email===undefined){const m=SAMPLE_CONTACT[p.id]||['','',''];p.contact=m[0];if(!p.phone)p.phone=m[1];p.email=m[2]}});
+ S.parties.forEach(p=>{if(p.special===undefined)p.special=Object.assign({},SAMPLE_SPECIAL[p.id]||{})});
  const st=S.settings;if(st.ownerName===undefined){st.ownerName='Centre Owner';st.ownerPhone=st.ownerPhone||'0300-0000100';st.email='info@citycollection.example'}
 }
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.v===1)S=x}catch(e){}if(!S&&mem)S=mem;if(!S){S=seed()}migrate();save()}
 function save(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const party=id=>S.parties.find(p=>p.id===id);
 const shareOf=p=>p&&p.shareOn!==false?(Number(p.share)||0):0;
+const specOf=(p,tid)=>{const v=p&&p.special&&p.special[tid];return v>0?Number(v):null};
+const nSpec=p=>p&&p.special?Object.values(p.special).filter(v=>v>0).length:0;
+function labPay(p,ts){let sp=0,rest=0,ns=0;ts.forEach(t=>{const v=specOf(p,t.id);if(v!==null){sp+=v;ns++}else rest+=t.price});const net=sp+rest-Math.round(rest*shareOf(p)/100);return{net,ns}}
 const caseBy=id=>S.cases.find(c=>c.id===id);
 const billBy=id=>S.bills.find(b=>b.id===id);
 
@@ -382,7 +396,7 @@ function calc(){
 const ST={paid:['Paid','b-cash'],partial:['Part paid','b-amb'],unpaid:['Unpaid','b-pri'],overdue:['Overdue','b-red']};
 
 /* ---------- ui state ---------- */
-const U={id:null,ptab:'ledger',cf:{q:'',per:'week',type:'all',party:'all',st:'all',from:'',to:''},bf:'open',nc:null};
+const U={pq:'',ps:'bal',id:null,ptab:'ledger',cf:{q:'',per:'week',type:'all',party:'all',st:'all',from:'',to:''},bf:'open',nc:null};
 const freshNC=(type)=>({type:type||'cash',partyId:'',name:'',age:'',gender:'M',phone:'',tests:[],disc:'',recv:'',q:''});
 U.nc=freshNC();
 let toastT;
@@ -408,6 +422,18 @@ function render(scroll){
 }
 
 function sumBy(arr,f){return arr.reduce((s,x)=>s+f(x),0)}
+function lastAct(pid){let m='';S.cases.forEach(c=>{if(c.partyId===pid&&c.type==='credit'){const k=c.date+' '+(c.time||'');if(k>m)m=k}});S.payments.forEach(y=>{if(y.partyId===pid){const k=y.date+' '+(y.time||'');if(k>m)m=k}});return m.trim()}
+function lastTxt(k){if(!k)return 'No activity yet';const[d,tm]=k.split(' ');return 'Last entry '+fd(d)+(tm?' · '+t12(tm):'')}
+function balRemind(p){const o=C.P[p.id];if(o.overdue>0)return labRemindText(p);return `Assalam o alaikum,\nA friendly reminder from *${S.settings.name}*: the balance on the account of ${p.name} is *${rs(o.outstanding)}*.\nThank you.`}
+function partyBar(){return `<div class="psr"><label class="search">${ic('search')}<input id="pq" placeholder="Search lab name or phone" value="${esc(U.pq)}" aria-label="Search labs" autocomplete="off"></label><button class="psort" data-a="psort" aria-label="Change sort order">${ic('sort',18)}${{bal:'Highest',last:'Latest',az:'A to Z'}[U.ps]}</button></div>`}
+function partyList(){
+ const q=U.pq.trim().toLowerCase(),qd=q.replace(/\D/g,'');
+ const L=S.parties.map(p=>({p,o:C.P[p.id],k:lastAct(p.id)})).filter(x=>!q||x.p.name.toLowerCase().includes(q)||(qd.length>2&&String(x.p.phone||'').replace(/\D/g,'').includes(qd)));
+ L.sort(U.ps==='az'?(a,b)=>a.p.name.localeCompare(b.p.name):U.ps==='last'?(a,b)=>b.k.localeCompare(a.k):(a,b)=>b.o.outstanding-a.o.outstanding||a.p.name.localeCompare(b.p.name));
+ if(!L.length)return `<div class="list"><div class="empty">${S.parties.length?'No lab matches your search.':'No labs yet. Add the first one.'}</div></div>`;
+ return '<div class="list">'+L.map(({p,o,k})=>{const z=o.outstanding<=0,od=o.overdue>0;
+  return `<div class="prow"><button class="item" data-a="lab" data-id="${p.id}"><span class="av ${z?'z':od?'b-red':'b-cred'}">${esc(initials(p.name))}</span><span class="mid"><b>${esc(p.name)}</b><span>${lastTxt(k)}</span></span><span class="end"><b class="${z?'zero':od?'c-red':'c-cred'}">${rs(Math.max(0,o.outstanding))}</b>${od?'<span class="badge b-red">Overdue</span>':z?'<span class="badge b-cash">Clear</span>':'<span class="badge b-mute">Due</span>'}</span></button>${z?`<span class="bellb off" title="Nothing to remind">${ic('bell',19)}</span>`:`<a class="bellb" target="_blank" rel="noopener" aria-label="Send reminder to ${esc(p.name)}" title="Send reminder on WhatsApp" href="${waLink(p.phone,balRemind(p))}">${ic('bell',19)}</a>`}</div>`}).join('')+'</div>';
+}
 function home(){
  const t=today(),tc=S.cases.filter(c=>c.date===t);
  const cashT=sumBy(tc.filter(c=>c.type==='cash'),c=>c.net),credT=sumBy(tc.filter(c=>c.type==='credit'),c=>c.net);
@@ -439,6 +465,8 @@ function home(){
   <div class="card stat"><div class="lab"><span class="dot bg-cash"></span>Received this month</div><div class="val c-cash">${rs(monthPaid)}</div><div class="note">Payments from labs</div></div>
   <div class="card stat"><div class="lab"><span class="dot bg-pri"></span>Cases this month</div><div class="val">${mCases.length}</div><div class="note">${rs(mc+mr)} business</div></div>
  </div>
+ <div class="h"><h2>Lab accounts</h2><a href="#labs">All labs</a></div>
+ ${partyBar()}<div id="plist">${partyList()}</div>
  ${S.guide!==false?`<div class="card guide" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px">How this works</b><button class="iconbtn" style="width:36px;height:36px" data-a="hideguide" aria-label="Hide guide">${ic('x',18)}</button></div>
   <ol class="steps"><li><span class="n bg-cash">1</span><span><b>Cash patient:</b> tap New case, pick Cash, add tests, save. The receipt is ready to print or send on WhatsApp.</span></li>
   <li><span class="n bg-cred">2</span><span><b>Credit case:</b> pick Credit and the lab that sent the patient. The amount goes on that lab's account (udhaar).</span></li>
@@ -561,19 +589,20 @@ function newCase(){
 function ncTotals(){
  const n=U.nc,gross=sumBy(n.tests,id=>(S.tests.find(t=>t.id===id)||{price:0}).price);
  let disc=0;const p=party(n.partyId);
- if(n.type==='credit')disc=p?Math.round(gross*shareOf(p)/100):0;else disc=Math.min(gross,Math.max(0,Number(n.disc)||0));
- return{gross,disc,net:gross-disc,p};
+ let ns=0;
+ if(n.type==='credit'){if(p){const r=labPay(p,n.tests.map(id=>S.tests.find(t=>t.id===id)).filter(Boolean));disc=gross-r.net;ns=r.ns}}else disc=Math.min(gross,Math.max(0,Number(n.disc)||0));
+ return{gross,disc,net:gross-disc,p,ns};
 }
 function ncPaint(){
- const n=U.nc,{gross,disc,net,p}=ncTotals();
+ const n=U.nc,{gross,disc,net,p,ns}=ncTotals();
  const pe=$('#ncparty');if(!pe)return;
  pe.innerHTML=n.type==='credit'?`<div class="card"><div class="field" style="margin:0"><label for="nparty">Which lab sent this case?</label><select class="in" id="nparty"><option value="">Choose a lab</option>${S.parties.map(x=>`<option value="${x.id}" ${n.partyId===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
-  ${p?`<p class="sub" style="margin-top:8px">${esc(p.name)}: ${shareOf(p)?shareOf(p)+'% discount':'no discount, full rate'} · billed ${p.cycle} · balance ${rs(C.P[p.id].outstanding)}</p>`:''}<button class="btn soft sm" style="margin-top:10px" data-a="addlab">${ic('plus')}Add a new lab</button></div>`:'';
- $('#ncsel').innerHTML=n.tests.length?n.tests.map(id=>{const t=S.tests.find(x=>x.id===id);return `<div class="testrow"><div class="mid"><b>${esc(t.name)}</b><span>${rs(t.price)}</span></div><button class="add rm" data-a="ncrm" data-id="${id}" aria-label="Remove ${esc(t.name)}">${ic('x',18)}</button></div>`}).join(''):'<p class="sub" style="padding:4px 0">No test added yet. Search below or tap a popular test.</p>';
+  ${p?`<p class="sub" style="margin-top:8px">${esc(p.name)}: ${shareOf(p)?shareOf(p)+'% discount':'no discount, full rate'}${nSpec(p)?' · '+nSpec(p)+' special rate'+(nSpec(p)>1?'s':''):''} · billed ${p.cycle} · balance ${rs(C.P[p.id].outstanding)}</p>`:''}<button class="btn soft sm" style="margin-top:10px" data-a="addlab">${ic('plus')}Add a new lab</button></div>`:'';
+ $('#ncsel').innerHTML=n.tests.length?n.tests.map(id=>{const t=S.tests.find(x=>x.id===id);const sv=n.type==='credit'&&p?specOf(p,id):null;return `<div class="testrow"><div class="mid"><b>${esc(t.name)}</b><span>${rs(t.price)}${sv!==null?` · <b class="c-cred" style="display:inline;font-size:inherit">special rate for this lab ${rs(sv)}</b>`:''}</span></div><button class="add rm" data-a="ncrm" data-id="${id}" aria-label="Remove ${esc(t.name)}">${ic('x',18)}</button></div>`}).join(''):'<p class="sub" style="padding:4px 0">No test added yet. Search below or tap a popular test.</p>';
  ncResults();
  $('#ncount').textContent=n.tests.length?n.tests.length+' selected':'';
  $('#ncsum').innerHTML=`<div class="totals"><div><span>Tests total</span><span>${rs(gross)}</span></div>
-  ${n.type==='cash'?`<div style="align-items:center"><label for="ndisc">Discount (Rs)</label><input class="in" id="ndisc" inputmode="numeric" style="width:120px;height:44px;text-align:right" value="${esc(n.disc)}" placeholder="0"></div>`:(disc?`<div><span>Lab discount${p?' ('+shareOf(p)+'%, not shown to lab)':''}</span><span>- ${rs(disc)}</span></div>`:'')}
+  ${n.type==='cash'?`<div style="align-items:center"><label for="ndisc">Discount (Rs)</label><input class="in" id="ndisc" inputmode="numeric" style="width:120px;height:44px;text-align:right" value="${esc(n.disc)}" placeholder="0"></div>`:(disc?`<div><span>Lab discount${p?' ('+[shareOf(p)?shareOf(p)+'%':'',ns?ns+' special rate'+(ns>1?'s':''):''].filter(Boolean).join(' + ')+', not shown to lab)':''}</span><span>- ${rs(disc)}</span></div>`:'')}
   <div class="net"><span>${n.type==='cash'?'Collect in cash':'Add to lab account'}</span><span class="${n.type==='cash'?'c-cash':'c-cred'}">${rs(net)}</span></div>
   ${n.type==='cash'?`<div style="align-items:center"><label for="nrecv">Cash given by patient</label><input class="in" id="nrecv" inputmode="numeric" style="width:120px;height:44px;text-align:right" value="${esc(n.recv)}" placeholder="${net}"></div><div id="nchange" style="color:var(--mute)">${changeTxt(net)}</div>`:''}</div>`;
  $('#ncsave').innerHTML=ic('check')+(n.type==='cash'?'Save & give receipt':'Save to lab account');
@@ -603,7 +632,7 @@ function labs(){
  return `<div class="title">Labs</div><p class="sub" style="margin-bottom:12px">Labs that send you cases on credit (udhaar). Tap a lab to see its full account.</p>
  <div class="grid2"><div class="card stat"><div class="lab">Total to receive</div><div class="val c-cred">${rs(tot)}</div></div><div class="card stat"><div class="lab">Not billed yet</div><div class="val">${rs(un)}</div></div></div>
  <div class="h"><h2>${L.length} labs</h2><button data-a="addlab">${ic('plus',16)} Add lab</button></div>
- <div class="list">${L.map(p=>{const o=C.P[p.id];return `<button class="item" data-a="lab" data-id="${p.id}"><span class="av b-cred">${esc(initials(p.name))}</span><span class="mid"><b>${esc(p.name)}</b><span>${esc(p.area||'')} · billed ${p.cycle} · ${o.cases} cases</span></span><span class="end"><b class="${o.outstanding>0?'c-cred':''}">${rs(o.outstanding)}</b>${o.overdue>0?`<span class="badge b-red">Overdue</span>`:o.outstanding>0?`<span class="badge b-mute">Due</span>`:`<span class="badge b-cash">Clear</span>`}</span></button>`}).join('')||'<div class="empty">No labs yet. Add the first one.</div>'}</div>
+ ${partyBar()}<div id="plist">${partyList()}</div>
  <div class="btns" style="margin-top:14px"><button class="btn soft" data-a="genbill">${ic('bill')}Make bills</button><button class="btn" data-a="pay">${ic('recv')}Receive payment</button></div>`;
 }
 function ledgerRows(pid){
@@ -619,7 +648,7 @@ function lab(){
  const cs=S.cases.filter(c=>c.partyId===p.id).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
  const tab=U.ptab;
  return `<a class="back" href="#labs">${ic('back',18)}Labs</a>
- <div class="phead"><span class="av">${esc(initials(p.name))}</span><div style="flex:1"><div class="title" style="font-size:21px">${esc(p.name)}</div><p class="sub">${esc(p.area||'')} · ${shareOf(p)?shareOf(p)+'% discount':'no discount'} · billed ${p.cycle} · ${p.terms} days to pay</p>${p.contact||p.phone||p.email?`<p class="sub" style="margin-top:2px">${[p.contact,p.phone,p.email].filter(Boolean).map(esc).join(' · ')}</p>`:''}</div><button class="iconbtn" style="background:#fff;box-shadow:var(--sh)" data-a="editlab" data-id="${p.id}" aria-label="Edit lab">${ic('edit')}</button></div>
+ <div class="phead"><span class="av">${esc(initials(p.name))}</span><div style="flex:1"><div class="title" style="font-size:21px">${esc(p.name)}</div><p class="sub">${esc(p.area||'')} · ${shareOf(p)?shareOf(p)+'% discount':'no discount'}${nSpec(p)?' · '+nSpec(p)+' special rate'+(nSpec(p)>1?'s':''):''} · billed ${p.cycle} · ${p.terms} days to pay</p>${p.contact||p.phone||p.email?`<p class="sub" style="margin-top:2px">${[p.contact,p.phone,p.email].filter(Boolean).map(esc).join(' · ')}</p>`:''}</div><button class="iconbtn" style="background:#fff;box-shadow:var(--sh)" data-a="editlab" data-id="${p.id}" aria-label="Edit lab">${ic('edit')}</button></div>
  <div class="hero" style="margin-top:14px;background:linear-gradient(135deg,#9A3412,#C2410C 60%,#EA580C)"><small>Balance to receive</small><div class="big">${rs(o.outstanding)}</div>
   <div class="row"><span class="pill">Not billed ${rs(o.unbilled)}</span><span class="pill">On bills ${rs(o.billedDue)}</span>${o.overdue?`<span class="pill">${ic('alert',15)} Overdue ${rs(o.overdue)}</span>`:''}</div></div>
  <div class="btns3" style="margin-top:12px"><button class="btn" data-a="pay" data-id="${p.id}">${ic('recv')}Receive</button><button class="btn soft" data-a="genbill" data-id="${p.id}">${ic('bill')}Make bill</button><button class="btn wa" data-a="stmt" data-id="${p.id}">${ic('bill')}Statement</button></div>
@@ -634,8 +663,12 @@ function stmtText(p){
  const o=C.P[p.id],open=S.bills.filter(b=>b.partyId===p.id&&C.B[b.id].bal>0);
  return `*${S.settings.name}*\nAccount statement for ${p.name} · ${fdy(today())}\n\n${open.map(b=>`Bill #${b.no} (${fd(b.from)} to ${fd(b.to)}): ${rs(C.B[b.id].bal)} due ${fd(b.due)}${C.B[b.id].st==='overdue'?' (overdue)':''}`).join('\n')||'No open bills.'}\nCases not yet billed: ${rs(o.unbilled)}\n\n*Total balance: ${rs(o.outstanding)}*\nThank you.`;
 }
+let LSP={};
+function lspPaint(){const el=$('#lsp');if(!el)return;const ks=Object.keys(LSP).filter(k=>LSP[k]>0&&S.tests.find(t=>t.id===k));
+ el.innerHTML=ks.length?ks.map(k=>{const t=S.tests.find(x=>x.id===k);return `<div class="testrow"><div class="mid"><b>${esc(t.name)}</b><span>Test rate ${rs(t.price)} · lab pays</span></div><input class="in" data-sp="${k}" inputmode="numeric" value="${LSP[k]}" style="width:96px;height:42px;text-align:right" aria-label="Special amount for ${esc(t.name)}"><button class="add rm" data-a="sprm" data-id="${k}" aria-label="Remove special rate for ${esc(t.name)}">${ic('x',18)}</button></div>`}).join(''):'<p class="sub" style="padding:10px 0">No special rates. All tests use the discount above.</p>'}
 function labForm(p){
- p=p||{name:'',area:'',phone:'',contact:'',email:'',cycle:'weekly',share:25,shareOn:true,terms:3};
+ p=p||{name:'',area:'',phone:'',contact:'',email:'',cycle:'weekly',share:25,shareOn:true,terms:3,special:{}};
+ LSP=Object.assign({},p.special||{});
  openSheet(p.id?'Edit lab':'Add a lab',`<div class="field"><label for="lname">Lab name</label><input class="in" id="lname" value="${esc(p.name)}" placeholder="e.g. Alpha Diagnostics"></div>
  <div class="field"><label for="larea">Area</label><input class="in" id="larea" value="${esc(p.area)}" placeholder="e.g. Model Town"></div>
  <div class="field"><label for="lcontact">Contact person</label><input class="in" id="lcontact" value="${esc(p.contact||'')}" placeholder="e.g. Dr. Kamran"></div>
@@ -644,8 +677,13 @@ function labForm(p){
  <div class="field"><span class="lbl">Discount for this lab</span><div class="toggle" id="lshon"><button data-a="tog" data-v="on" class="${p.shareOn!==false?'on':''}">On</button><button data-a="tog" data-v="off" class="${p.shareOn===false?'on':''}">Off, full rate</button></div></div>
  <div class="row2"><div class="field"><label for="lshare">Discount %</label><input class="in" id="lshare" inputmode="numeric" value="${p.share}"></div><div class="field"><label for="lterms">Days to pay</label><input class="in" id="lterms" inputmode="numeric" value="${p.terms}"></div></div>
  <p class="sub" style="margin:-4px 2px 14px">The lab pays the test rate minus this discount. The % stays inside the app: slips, bills and statements show only the test rate and the amount payable. Changes apply to new cases.</p>
+ <div class="field"><span class="lbl">Special rates for this lab</span><p class="sub" style="margin:0 2px 8px">For chosen tests, set a fixed amount this lab pays. It is used instead of the discount %. The lab only sees the test rate and the amount payable.</p>
+ <div id="lsp" class="card" style="padding:4px 14px;box-shadow:none;border:1.5px solid var(--line)"></div>
+ <div class="row2" style="margin-top:8px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)"><select class="in" id="lspt" aria-label="Test for special rate"><option value="">Choose a test</option>${S.tests.map(t=>`<option value="${t.id}">${esc(t.name)} (${rs(t.price)})</option>`).join('')}</select><input class="in" id="lspv" inputmode="numeric" placeholder="Lab pays, Rs" aria-label="Special amount"></div>
+ <button class="btn soft sm" style="margin-top:8px" data-a="spadd">${ic('plus')}Add special rate</button></div>
  <button class="btn" data-a="savelab" data-id="${p.id||''}">${ic('check')}${p.id?'Save changes':'Add lab'}</button>
  ${p.id&&!S.cases.some(c=>c.partyId===p.id)?`<button class="btn red sm" style="margin-top:10px" data-a="dellab" data-id="${p.id}">${ic('trash')}Delete lab</button>`:''}`);
+ lspPaint();
 }
 
 /* ---------- party statement ---------- */
@@ -905,6 +943,7 @@ document.addEventListener('click',e=>{
   spre:()=>{SP.preset=v;[SP.from,SP.to]=stmtRange(v);render(false)},
   pdf:()=>stmtPDF(U.id,SP.from,SP.to,v),
   printstmt:()=>printDoc(stmtDoc(U.id,SP.from,SP.to)),
+  psort:()=>{U.ps={bal:'last',last:'az',az:'bal'}[U.ps];render(false)},
   hideguide:()=>{S.guide=false;save();render(false)},
   showguide:()=>{S.guide=true;save();go('home')},
   newtype:()=>{U.nc=freshNC(v)},
@@ -923,6 +962,8 @@ document.addEventListener('click',e=>{
   ncadd:()=>{if(!U.nc.tests.includes(id))U.nc.tests.push(id);ncPaint()},
   ncrm:()=>{U.nc.tests=U.nc.tests.filter(x=>x!==id);ncPaint()},
   ncsave:ncSave,
+  spadd:()=>{const t=$('#lspt').value,v=Math.round(Number($('#lspv').value)||0);if(!t)return toast('Choose a test');if(v<=0)return toast('Enter the amount the lab pays');const tt=S.tests.find(x=>x.id===t);if(v>tt.price)return toast('Special amount is more than the test rate');LSP[t]=v;$('#lspt').value='';$('#lspv').value='';lspPaint()},
+  sprm:()=>{delete LSP[id];lspPaint()},
   addlab:()=>labForm(),
   editlab:()=>labForm(party(id)),
   tog:()=>{el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
@@ -930,7 +971,8 @@ document.addEventListener('click',e=>{
    const name=$('#lname').value.trim();if(!name)return toast('Enter the lab name');
    const cyc=$('#lcycle .on').dataset.v,share=Math.min(90,Math.max(0,Number($('#lshare').value)||0)),terms=Math.max(0,Number($('#lterms').value)||0);
    let p=id?party(id):null;
-   const extra={contact:$('#lcontact').value.trim(),email:$('#lemail').value.trim(),shareOn:$('#lshon .on').dataset.v==='on'};
+   document.querySelectorAll('[data-sp]').forEach(i=>{const v=Math.round(Number(i.value)||0),tt=S.tests.find(x=>x.id===i.dataset.sp);if(v>0&&tt&&v<=tt.price)LSP[i.dataset.sp]=v;else delete LSP[i.dataset.sp]});
+   const extra={contact:$('#lcontact').value.trim(),email:$('#lemail').value.trim(),shareOn:$('#lshon .on').dataset.v==='on',special:Object.assign({},LSP)};
    if(p)Object.assign(p,{name,area:$('#larea').value.trim(),phone:$('#lphone').value.trim(),cycle:cyc,share,terms},extra);
    else{p=Object.assign({id:'p'+uid(),name,area:$('#larea').value.trim(),phone:$('#lphone').value.trim(),cycle:cyc,share,terms},extra);S.parties.push(p)}
    save();closeSheet();toast(id?'Lab updated':'Lab added');
@@ -948,12 +990,13 @@ document.addEventListener('click',e=>{
   paysave:paySave,
   saveset:()=>{Object.assign(S.settings,{name:$('#sname').value.trim()||'Collection Centre',address:$('#saddr').value.trim(),phone:$('#sphone').value.trim(),footer:$('#sfoot').value.trim(),ownerPhone:$('#sown').value.trim(),ownerName:$('#sowner').value.trim(),email:$('#semail').value.trim()});save();render(false);toast('Details saved')},
   addtest:()=>{const n=$('#tnew').value.trim(),pr=Math.round(Number($('#tprice').value)||0);if(!n||pr<=0)return toast('Enter test name and price');S.tests.unshift({id:'t'+uid(),name:n,price:pr});save();render(false);toast('Test added')},
-  reset:()=>{if(!el.dataset.ok)return confirmSheet('Reset demo?','All cases, bills and payments you added will be replaced with fresh sample data.','Reset','reset');S=seed();save();U.nc=freshNC();closeSheet();go('home');toast('Sample data restored')}
+  reset:()=>{if(!el.dataset.ok)return confirmSheet('Reset demo?','All cases, bills and payments you added will be replaced with fresh sample data.','Reset','reset');S=seed();migrate();save();U.nc=freshNC();closeSheet();go('home');toast('Sample data restored')}
  };
  if(A[a])A[a]();
 });
 document.addEventListener('input',e=>{
  const t=e.target,n=U.nc;
+ if(t.id==='pq'){U.pq=t.value;$('#plist').innerHTML=partyList();return}
  if(t.id==='cq'){U.cf.q=t.value;$('#clist').innerHTML=caseList();return}
  if(t.id==='nname')n.name=t.value;
  if(t.id==='nage')n.age=t.value.replace(/\D/g,'').slice(0,3),t.value=n.age;
