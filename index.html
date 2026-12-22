@@ -775,7 +775,7 @@ function stmt(){
 }
 function stmtText(p,d){
  d=d||stmtData(p.id,...stmtRange('month'));
- return `*${S.settings.name}*\nAccount statement for ${p.name}\n${fd(d.from)} to ${fdy(d.to)}\n\nOpening balance: ${rs(d.opening)}\nBilled: ${d.cases.length} patients, ${rs(d.billed)}\nReceived: ${d.pays.length} payments, ${rs(d.received)}\n${d.pays.map(y=>`  ${fd(y.date)}: ${rs(y.amount)} (${y.method})`).join('\n')}\n\n*Balance pending: ${rs(d.closing)}*\nFull PDF statement attached. Thank you.`;
+ return `*${S.settings.name}*\nAccount statement for ${p.name}\n${fd(d.from)} to ${fdy(d.to)}\n\nOpening balance: ${rs(d.opening)}\nBilled: ${d.cases.length} patient${d.cases.length===1?"":"s"}, ${rs(d.billed)}\nReceived: ${d.pays.length} payment${d.pays.length===1?"":"s"}, ${rs(d.received)}\n${d.pays.map(y=>`  ${fd(y.date)}: ${rs(y.amount)} (${y.method})`).join('\n')}\n\n*Balance pending: ${rs(d.closing)}*\nFull PDF statement attached. Thank you.`;
 }
 let pdfLib=null;
 function loadScript(src){return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
